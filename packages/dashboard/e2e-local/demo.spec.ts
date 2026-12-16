@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
@@ -154,7 +154,11 @@ test.describe('painel local (demo do GitHub Pages)', () => {
         page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
 
         await page.goto('documents');
-        const arquivos = readdirSync(PASTA_EXEMPLOS).map((f) => join(PASTA_EXEMPLOS, f));
+        const arquivos = readdirSync(PASTA_EXEMPLOS).map((f) => ({
+            name: f,
+            mimeType: 'text/xml',
+            buffer: readFileSync(join(PASTA_EXEMPLOS, f)),
+        }));
         await page
             .locator('input[type=file]')
             .first()
@@ -200,7 +204,7 @@ test.describe('painel local (demo do GitHub Pages)', () => {
             await nos.filter({ hasText: nome }).first().click();
             const painel = page.getByTestId('painel-selecionado');
             await expect(painel).toContainText(nome);
-            await page.waitForTimeout(500); // fim do reenquadramento
+            await page.waitForTimeout(700); // fim do reenquadramento
             const caixaPainel = (await painel.boundingBox())!;
             const caixaNo = (await nos.filter({ hasText: nome }).first().boundingBox())!;
             expect(caixaNo.x + caixaNo.width, `${nome} fica à esquerda do painel`).toBeLessThanOrEqual(caixaPainel.x);

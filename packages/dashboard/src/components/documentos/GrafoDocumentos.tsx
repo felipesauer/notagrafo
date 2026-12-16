@@ -150,7 +150,7 @@ export function GrafoDocumentos({
                     edgeTypes={tiposDeAresta}
                     colorMode={tema === 'escuro' ? 'dark' : 'light'}
                     fitView
-                    fitViewOptions={{ padding: 0.2, maxZoom: 1.2 }}
+                    fitViewOptions={ENQUADRAR}
                     minZoom={0.2}
                     nodesConnectable={false}
                     nodesDraggable={false}
@@ -171,16 +171,21 @@ export function GrafoDocumentos({
     );
 }
 
+/** Enquadramento inicial. Fora do componente para o React Flow não o reaplicar a cada render. */
+const ENQUADRAR: FitViewOptions = { padding: 0.2, maxZoom: 1.2 };
+
 /** Reenquadra o grafo quando o foco muda, deixando livre a faixa do painel. */
 function Reenquadrar({ foco, painel }: { foco?: string; painel: number }): null {
     const { fitView } = useReactFlow();
     const iniciado = useNodesInitialized();
-    const anterior = useRef<string | undefined>(undefined);
+    const mexeu = useRef(false);
     useEffect(() => {
-        if (!iniciado || anterior.current === foco) return;
-        anterior.current = foco;
+        if (!iniciado || (!foco && !mexeu.current)) return;
+        mexeu.current = true;
         const lado: FitViewOptions['padding'] = foco ? { top: '40px', bottom: '40px', left: '40px', right: `${painel + 32}px` } : 0.2;
-        void fitView({ padding: lado, maxZoom: 1.2, duration: 300 });
+        // espera o React Flow aplicar os nós novos antes de enquadrar
+        const espera = setTimeout(() => void fitView({ padding: lado, maxZoom: 1.2, duration: 300 }), 60);
+        return () => clearTimeout(espera);
     }, [iniciado, foco, painel, fitView]);
     return null;
 }
