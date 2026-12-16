@@ -64,13 +64,18 @@ interface RequestOptions {
  */
 export async function apiFetch<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
     const token = getToken();
+    // FormData (upload de arquivos) vai como está: o navegador põe o content-type
+    // multipart com o boundary. O resto vai como JSON.
+    const multipart = typeof FormData !== 'undefined' && opts.body instanceof FormData;
     const res = await fetch(`${BASE}${path}`, {
         method: opts.method ?? 'GET',
         headers: {
-            'content-type': 'application/json',
+            ...(multipart ? {} : { 'content-type': 'application/json' }),
             ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
-        ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
+        ...(opts.body !== undefined
+            ? { body: multipart ? (opts.body as FormData) : JSON.stringify(opts.body) }
+            : {}),
     });
 
     // 401 em rotas de auth (login/refresh) = credencial inválida → propaga o erro real

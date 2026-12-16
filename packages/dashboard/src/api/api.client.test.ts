@@ -58,3 +58,26 @@ describe('apiFetch — skipAuthRefresh (NOTA-49)', () => {
         await expect(apiFetch('/ping')).resolves.toEqual({ pong: true });
     });
 });
+
+describe('apiFetch com FormData', () => {
+    it('envia o FormData como está, sem content-type JSON, e com o token', async () => {
+        store.set('nfp_token', 'tok');
+        const fetchFn = mockFetch({ status: 202, body: { jobId: 'j1' } });
+        const form = new FormData();
+        form.append('file', new Blob(['<x/>']), 'a.xml');
+
+        await expect(apiFetch('/nf/upload', { method: 'POST', body: form })).resolves.toEqual({ jobId: 'j1' });
+        const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+        expect(url).toBe('/api/v1/nf/upload');
+        expect(init.body).toBe(form);
+        expect(init.headers).toEqual({ authorization: 'Bearer tok' });
+    });
+
+    it('objeto comum vai como JSON', async () => {
+        const fetchFn = mockFetch({ status: 200, body: {} });
+        await apiFetch('/x', { method: 'POST', body: { a: 1 } });
+        const [, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+        expect(init.body).toBe('{"a":1}');
+        expect(init.headers).toEqual({ 'content-type': 'application/json' });
+    });
+});

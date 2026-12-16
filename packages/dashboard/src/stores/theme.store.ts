@@ -10,15 +10,16 @@ interface ThemeState {
 
 const THEME_KEY = 'nfp_tema';
 
-/** Tema inicial: o salvo, senão o de prefers-color-scheme. */
-function temaInicial(): Tema {
+/**
+ * Tema inicial: o salvo; sem nada salvo, o escuro, que é a cara do "Grafo
+ * noturno". Quem prefere o claro troca uma vez e fica guardado.
+ */
+export function temaInicial(): Tema {
     if (typeof localStorage !== 'undefined') {
         const salvo = localStorage.getItem(THEME_KEY);
         if (salvo === 'claro' || salvo === 'escuro') return salvo;
     }
-    const prefereEscuro =
-        typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches;
-    return prefereEscuro ? 'escuro' : 'claro';
+    return 'escuro';
 }
 
 function aplicar(tema: Tema): void {
