@@ -1,4 +1,10 @@
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+
+const PASTA_EXEMPLOS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'core', 'src', '__fixtures__', 'documentos');
+const NFE_1042 = '51261212345678000195550010000010421104200015';
 
 /** Captura da tela inteira, guardada junto do resultado do teste. */
 async function capturar(page: Page, info: TestInfo, nome: string): Promise<void> {
@@ -140,6 +146,64 @@ test.describe('painel local (demo do GitHub Pages)', () => {
             await quadro.getByRole('button', { name: 'Limpar dados' }).click();
             await quadro.getByRole('button', { name: 'Clique de novo para apagar' }).click();
             await expect(page.getByRole('heading', { name: 'Nenhum documento ainda' })).toBeVisible();
+        }
+    });
+    test('importa XMLs do usuário, guarda e abre por link direto', async ({ page }) => {
+        const erros: string[] = [];
+        page.on('pageerror', (e) => erros.push(e.message));
+        page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
+
+        await page.goto('documents');
+        const arquivos = readdirSync(PASTA_EXEMPLOS).map((f) => join(PASTA_EXEMPLOS, f));
+        await page
+            .locator('input[type=file]')
+            .first()
+            .setInputFiles([...arquivos, { name: 'quebrado.xml', mimeType: 'text/xml', buffer: Buffer.from('<nada/>') }]);
+        const relatorio = page.getByRole('status').filter({ hasText: 'importados' });
+        await expect(relatorio).toContainText(`${arquivos.length} documentos importados`);
+        await expect(relatorio).toContainText('1 com problema');
+        await expect(relatorio).toContainText('quebrado.xml');
+        const linhas = page.getByTestId('tabela-documentos').locator('tbody tr');
+        await expect(linhas).toHaveCount(arquivos.length);
+
+        // o mesmo arquivo de novo não duplica
+        await page.goto('documents');
+        await page.getByRole('button', { name: /importar/i }).first().click();
+        await page.getByRole('dialog').locator('input[type=file]').setInputFiles(arquivos[0]!);
+        await expect(page.getByRole('dialog').getByRole('status')).toContainText('1 já existia');
+        await page.keyboard.press('Escape');
+
+        // continua lá depois de recarregar e abre direto pelo endereço
+        await page.reload();
+        await expect(linhas).toHaveCount(arquivos.length);
+        await page.goto(`documents/${NFE_1042}`);
+        await expect(page.getByRole('heading', { name: /NF-e 1042/ })).toBeVisible();
+        await expect(page.getByTestId('cadeia-documentos')).toContainText('CT-e 3');
+
+        for (const rota of ['', 'documents', 'links', `documents/${NFE_1042}`]) {
+            await page.goto(rota || './');
+            await page.waitForTimeout(400);
+            const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            expect(sobra, `rolagem lateral em /${rota}`).toBeLessThanOrEqual(1);
+        }
+        expect(erros, 'erros no console').toEqual([]);
+    });
+
+    test('o painel do documento escolhido não cobre o próprio documento', async ({ page }, info) => {
+        test.skip(info.project.name !== 'desktop', 'no celular o grafo é vertical e o painel fica por cima');
+        await page.getByRole('button', { name: 'Carregar exemplos' }).first().click();
+        await expect(page.getByTestId('kpi-card').first()).toContainText('7');
+        await page.goto('links');
+        const nos = page.locator('.react-flow__node');
+        await expect(nos).toHaveCount(7);
+        for (const nome of ['NF-e 1043', 'CT-e 3', 'NF-e 1042']) {
+            await nos.filter({ hasText: nome }).first().click();
+            const painel = page.getByTestId('painel-selecionado');
+            await expect(painel).toContainText(nome);
+            await page.waitForTimeout(500); // fim do reenquadramento
+            const caixaPainel = (await painel.boundingBox())!;
+            const caixaNo = (await nos.filter({ hasText: nome }).first().boundingBox())!;
+            expect(caixaNo.x + caixaNo.width, `${nome} fica à esquerda do painel`).toBeLessThanOrEqual(caixaPainel.x);
         }
     });
 });

@@ -33,6 +33,7 @@ export function DocumentosPage(): JSX.Element {
     const [pagina, setPagina] = useState(0);
     const [porPagina, setPorPagina] = useState(25);
     const [importando, setImportando] = useState(false);
+    const [zonaUsada, setZonaUsada] = useState(false);
 
     const mudar = (novo: Partial<BuscaDocumentos>) =>
         void navigate({ to: '/documents' as string, search: { ...filtros, ...novo } as never, replace: true });
@@ -67,7 +68,8 @@ export function DocumentosPage(): JSX.Element {
             <JanelaDeImportacao aberta={importando} onAberta={setImportando} />
 
             <div className="space-y-4">
-                {total === 0 && <ZonaDeImportacao />}
+                {/* A zona fica depois da primeira importação, senão o relatório some junto com ela. */}
+                {(total === 0 || zonaUsada) && <ZonaDeImportacao compacta={(total ?? 0) > 0} onUsada={() => setZonaUsada(true)} />}
 
                 <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('documentos.colunas.tipo')}>
                     <Chip ativo={!filtros.tipo} onClick={() => mudar({ tipo: undefined })} rotulo={t('documentos.filtros.todos')} n={total} />

@@ -1,4 +1,4 @@
-import { type JSX, memo, useMemo } from 'react';
+import { type JSX, memo, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Background,
@@ -9,8 +9,11 @@ import {
     Position,
     ReactFlow,
     ReactFlowProvider,
+    useNodesInitialized,
+    useReactFlow,
     type Edge,
     type EdgeProps,
+    type FitViewOptions,
     type Node,
     type NodeProps,
 } from '@xyflow/react';
@@ -98,6 +101,7 @@ export function GrafoDocumentos({
     onSelecionar,
     className,
     interativo = true,
+    painelDireita,
 }: {
     cadeia: CadeiaDocumento;
     foco?: string;
@@ -105,6 +109,11 @@ export function GrafoDocumentos({
     className?: string;
     /** Sem zoom nem arrasto, para os quadros pequenos do Início. */
     interativo?: boolean;
+    /**
+     * Largura em px de um painel que cobre a lateral direita quando há foco.
+     * O grafo se reenquadra para o documento escolhido não ficar embaixo dele.
+     */
+    painelDireita?: number;
 }): JSX.Element {
     const tema = useThemeStore((s) => s.tema);
     const vertical = useIsMobile();
@@ -155,8 +164,23 @@ export function GrafoDocumentos({
                 >
                     <Background gap={22} size={1} color="var(--border)" bgColor="transparent" />
                     {interativo && <Controls showInteractive={false} position="bottom-right" />}
+                    {painelDireita !== undefined && !vertical && <Reenquadrar foco={foco} painel={painelDireita} />}
                 </ReactFlow>
             </ReactFlowProvider>
         </div>
     );
+}
+
+/** Reenquadra o grafo quando o foco muda, deixando livre a faixa do painel. */
+function Reenquadrar({ foco, painel }: { foco?: string; painel: number }): null {
+    const { fitView } = useReactFlow();
+    const iniciado = useNodesInitialized();
+    const anterior = useRef<string | undefined>(undefined);
+    useEffect(() => {
+        if (!iniciado || anterior.current === foco) return;
+        anterior.current = foco;
+        const lado: FitViewOptions['padding'] = foco ? { top: '40px', bottom: '40px', left: '40px', right: `${painel + 32}px` } : 0.2;
+        void fitView({ padding: lado, maxZoom: 1.2, duration: 300 });
+    }, [iniciado, foco, painel, fitView]);
+    return null;
 }

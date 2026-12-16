@@ -105,7 +105,7 @@ export function LigacoesPage(): JSX.Element {
                     </div>
                 ) : (
                     <>
-                        <GrafoDocumentos cadeia={filtrado} foco={foco} onSelecionar={selecionar} />
+                        <GrafoDocumentos cadeia={filtrado} foco={foco} onSelecionar={selecionar} painelDireita={300} />
                         {importados > GRAFO_LIMITE_PADRAO && (
                             <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-muted-foreground">
                                 {t('documentos.grafo.limite', { n: GRAFO_LIMITE_PADRAO })}

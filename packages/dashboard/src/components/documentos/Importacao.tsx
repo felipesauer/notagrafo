@@ -19,7 +19,16 @@ function paraImportar(lista: FileList | null): ArquivoParaImportar[] {
  * Área de soltar arquivos: arrastar ou clicar para escolher. Mostra o
  * resultado da última importação logo abaixo.
  */
-export function ZonaDeImportacao({ compacta = false, className }: { compacta?: boolean; className?: string }): JSX.Element {
+export function ZonaDeImportacao({
+    compacta = false,
+    className,
+    onUsada,
+}: {
+    compacta?: boolean;
+    className?: string;
+    /** Avisa a tela de que houve uma importação, para ela manter o relatório à vista. */
+    onUsada?: () => void;
+}): JSX.Element {
     const { t } = useTranslation();
     const importar = useImportarDocumentos();
     const entrada = useRef<HTMLInputElement>(null);
@@ -27,7 +36,9 @@ export function ZonaDeImportacao({ compacta = false, className }: { compacta?: b
     const [arrastando, setArrastando] = useState(false);
 
     const enviar = (arquivos: ArquivoParaImportar[]) => {
-        if (arquivos.length > 0) importar.mutate(arquivos);
+        if (arquivos.length === 0) return;
+        onUsada?.();
+        importar.mutate(arquivos);
     };
     const soltar = (e: DragEvent<HTMLLabelElement>) => {
         e.preventDefault();
