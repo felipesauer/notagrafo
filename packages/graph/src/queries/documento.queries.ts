@@ -288,12 +288,14 @@ export async function resumoDocumentos(driver: Driver): Promise<ResumoDocumentos
     try {
         const docs = await session.run(
             `MATCH (doc:Documento)
-             RETURN doc.tipoDocumento AS tipo, coalesce(doc.pendente, false) AS pendente, count(*) AS n`,
+             RETURN doc.tipoDocumento AS tipo, coalesce(doc.pendente, false) AS pendente, count(*) AS n,
+                    sum(coalesce(doc.valorTotal, 0)) AS valor`,
         );
         const rels = await session.run(
             `MATCH (:Documento)-[r:${RELS}]->(:Documento) RETURN type(r) AS rel, count(*) AS n`,
         );
         const porTipo = Object.fromEntries(TIPOS.map((t) => [t, 0])) as Record<TipoDocumento, number>;
+        const valorPorTipo = Object.fromEntries(TIPOS.map((t) => [t, 0])) as Record<TipoDocumento, number>;
         let pendentes = 0;
         for (const rec of docs.records) {
             const n = num(rec.get('n'));
@@ -302,7 +304,10 @@ export async function resumoDocumentos(driver: Driver): Promise<ResumoDocumentos
                 continue;
             }
             const tipo = rec.get('tipo') as TipoDocumento | null;
-            if (tipo && tipo in porTipo) porTipo[tipo] += n;
+            if (tipo && tipo in porTipo) {
+                porTipo[tipo] += n;
+                valorPorTipo[tipo] = Math.round((valorPorTipo[tipo] + num(rec.get('valor') ?? 0)) * 100) / 100;
+            }
         }
         const ligacoes = Object.fromEntries(
             Object.keys(RELACAO_POR_LIGACAO).map((t) => [t, 0]),
@@ -311,7 +316,7 @@ export async function resumoDocumentos(driver: Driver): Promise<ResumoDocumentos
             const tipo = LIGACAO_POR_RELACAO[String(rec.get('rel'))];
             if (tipo) ligacoes[tipo] += num(rec.get('n'));
         }
-        return { porTipo, pendentes, ligacoes };
+        return { porTipo, valorPorTipo, pendentes, ligacoes };
     } finally {
         await session.close();
     }

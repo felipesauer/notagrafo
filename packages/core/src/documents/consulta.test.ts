@@ -187,9 +187,10 @@ describe('cadeiaResumida', () => {
 });
 
 describe('resumirDocumentos', () => {
-    it('conta documentos por tipo, pendentes e ligações por tipo', () => {
+    it('conta documentos por tipo, soma os valores, pendentes e ligações por tipo', () => {
         expect(resumirDocumentos(todos())).toEqual({
             porTipo: { nfe: 3, nfce: 1, cte: 1, mdfe: 1, nfse: 1 },
+            valorPorTipo: { nfe: 18600, nfce: 41.3, cte: 1250, mdfe: 17700, nfse: 2500 },
             pendentes: 0,
             ligacoes: { transporta: 2, manifesta: 1, devolve: 1, complementa: 0, substitui: 0, referencia: 0 },
         });
@@ -198,6 +199,7 @@ describe('resumirDocumentos', () => {
     it('conta como pendente a chave citada e não importada', () => {
         const r = resumirDocumentos([ler('cte-3-transporte.xml')]);
         expect(r.porTipo.cte).toBe(1);
+        expect(r.valorPorTipo).toMatchObject({ cte: 1250, nfe: 0 });
         expect(r.pendentes).toBe(2);
     });
 });

@@ -109,6 +109,7 @@ describe('documentos e ligações no grafo (integration, Neo4j real)', () => {
 
         const resumo = await resumoDocumentos(driver);
         expect(resumo.porTipo).toEqual({ nfe: 3, nfce: 1, cte: 1, mdfe: 1, nfse: 1 });
+        expect(resumo.valorPorTipo).toEqual({ nfe: 18600, nfce: 41.3, cte: 1250, mdfe: 17700, nfse: 2500 });
         expect(resumo.pendentes).toBe(0);
         expect(resumo.ligacoes).toMatchObject({ transporta: 2, manifesta: 1, devolve: 1 });
 

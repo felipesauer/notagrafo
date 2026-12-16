@@ -199,14 +199,15 @@ describe('resumoDocumentos (unit)', () => {
             cypher.includes('type(r) AS rel')
                 ? [fakeRecord({ rel: 'TRANSPORTA', n: neo4j.int(2) }), fakeRecord({ rel: 'X', n: 1 })]
                 : [
-                      fakeRecord({ tipo: 'nfe', pendente: false, n: neo4j.int(3) }),
-                      fakeRecord({ tipo: 'cte', pendente: false, n: 1 }),
+                      fakeRecord({ tipo: 'nfe', pendente: false, n: neo4j.int(3), valor: 100.1 }),
+                      fakeRecord({ tipo: 'cte', pendente: false, n: 1, valor: neo4j.int(50) }),
                       fakeRecord({ tipo: 'nfe', pendente: true, n: 2 }),
                       fakeRecord({ tipo: null, pendente: false, n: 1 }),
                   ],
         );
         expect(await resumoDocumentos(fake.driver)).toEqual({
             porTipo: { nfe: 3, nfce: 0, cte: 1, mdfe: 0, nfse: 0 },
+            valorPorTipo: { nfe: 100.1, nfce: 0, cte: 50, mdfe: 0, nfse: 0 },
             pendentes: 2,
             ligacoes: { transporta: 2, manifesta: 0, devolve: 0, complementa: 0, substitui: 0, referencia: 0 },
         });

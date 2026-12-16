@@ -75,6 +75,8 @@ export interface CadeiaDocumento {
 
 export interface ResumoDocumentos {
     porTipo: Record<TipoDocumento, number>;
+    /** Soma do valor principal dos documentos importados de cada tipo (vNF, vTPrest, vCarga, vServ). */
+    valorPorTipo: Record<TipoDocumento, number>;
     pendentes: number;
     ligacoes: Record<TipoLigacao, number>;
 }
@@ -122,6 +124,11 @@ function maisRecentePrimeiro(
     const tb = instante(b.dataEmissao);
     if (ta !== tb) return ta < tb ? 1 : -1;
     return a.chave < b.chave ? 1 : a.chave > b.chave ? -1 : 0;
+}
+
+/** Arredonda para centavos, para a soma não acumular erro de ponto flutuante. */
+function centavos(v: number): number {
+    return Math.round(v * 100) / 100;
 }
 
 function empresa(p: Participante | undefined): EmpresaResumo | undefined {
@@ -236,18 +243,22 @@ export function cadeiaResumida(
     return { nos: cadeia.nos.map((n) => resumoDoDocumento(n)), arestas: cadeia.arestas };
 }
 
-/** Quantos documentos há de cada tipo, quantos estão pendentes e quantas ligações de cada tipo. */
+/** Quantos documentos há de cada tipo, quanto somam, quantos estão pendentes e quantas ligações de cada tipo. */
 export function resumirDocumentos(entrada: readonly DocumentoFiscal[] | GrafoDocumentos): ResumoDocumentos {
     const grafo = grafoDe(entrada);
     const porTipo = Object.fromEntries(TIPOS_DOCUMENTO.map((t) => [t, 0])) as Record<TipoDocumento, number>;
+    const valorPorTipo = Object.fromEntries(TIPOS_DOCUMENTO.map((t) => [t, 0])) as Record<TipoDocumento, number>;
     const ligacoes = Object.fromEntries(TIPOS_LIGACAO.map((t) => [t, 0])) as Record<TipoLigacao, number>;
     let pendentes = 0;
     for (const no of grafo.nos) {
         if (!no.documento) pendentes += 1;
-        else porTipo[no.documento.tipo] += 1;
+        else {
+            porTipo[no.documento.tipo] += 1;
+            valorPorTipo[no.documento.tipo] = centavos(valorPorTipo[no.documento.tipo] + no.documento.valorTotal);
+        }
     }
     for (const a of grafo.arestas) ligacoes[a.tipo] += 1;
-    return { porTipo, pendentes, ligacoes };
+    return { porTipo, valorPorTipo, pendentes, ligacoes };
 }
 
 /**
