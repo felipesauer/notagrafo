@@ -1,6 +1,6 @@
 {
   "name": "@notagrafo/api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "notagrafo REST API: Fastify app exposing NFe upload, query, export and auth over the graph.",
   "license": "MIT",
   "author": "Felipe Sauer",

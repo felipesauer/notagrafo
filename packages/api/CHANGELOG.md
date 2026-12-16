@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/felipesauer/notagrafo/compare/api-v0.2.0...api-v0.3.0) (2026-12-16)
+
+
+### Features
+
+* **dashboard:** telas de Início, Documentos, Documento e Ligações ([#114](https://github.com/felipesauer/notagrafo/issues/114)) ([06eb7c1](https://github.com/felipesauer/notagrafo/commit/06eb7c1b37aea13030922fadd486be75a2e68f97))
+* gravar CT-e, MDF-e, NFS-e e as ligações entre documentos no grafo, no worker e na API ([#113](https://github.com/felipesauer/notagrafo/issues/113)) ([a1c2222](https://github.com/felipesauer/notagrafo/commit/a1c2222f2d94494077bf28056c815e412eb6397b))
+
 ## [0.2.0](https://github.com/felipesauer/notagrafo/compare/api-v0.1.0...api-v0.2.0) (2026-07-10)
 
 
