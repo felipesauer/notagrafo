@@ -1,5 +1,6 @@
 import { type JSX } from 'react';
 import { Outlet, useRouterState } from '@tanstack/react-router';
+import { MODO_LOCAL } from '../../dados/modo.js';
 import { useThemeStore } from '../../stores/theme.store.js';
 import { useUIStore } from '../../stores/ui.store.js';
 import { Toaster } from '../ui/sonner.js';
@@ -13,7 +14,7 @@ import { InsightsPanel } from './InsightsPanel.js';
 
 /** Rotas full-bleed: trazem seu próprio layout/altura e não recebem o padding
  *  padrão do Outlet (Explorer tem header próprio; Grafo é um canvas absoluto). */
-const FULL_BLEED = ['/explore', '/graph'];
+const FULL_BLEED = ['/explore', '/graph', '/links'];
 
 /**
  * Shell das rotas autenticadas (redesign BI, NOTA-119 / responsivo NOTA-125).
@@ -33,7 +34,9 @@ export function AppShell(): JSX.Element {
     const pathname = useRouterState({ select: (s) => s.location.pathname });
     const fullBleed = FULL_BLEED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
     const isHome = pathname === '/';
-    const showInsights = isHome && insightsOpen;
+    // Insights, exportações e a paleta de comandos consultam a API: no painel
+    // local (sem servidor) eles não aparecem.
+    const showInsights = !MODO_LOCAL && isHome && insightsOpen;
 
     return (
         <TooltipProvider delayDuration={300}>
@@ -65,8 +68,8 @@ export function AppShell(): JSX.Element {
                 </div>
                 {/* theme explícito: nosso tema vem do theme.store, não do next-themes. */}
                 <Toaster theme={tema === 'escuro' ? 'dark' : 'light'} richColors position="bottom-right" />
-                <ExportWatcher />
-                <CommandPalette />
+                {!MODO_LOCAL && <ExportWatcher />}
+                {!MODO_LOCAL && <CommandPalette />}
                 <MobileNav />
             </div>
         </TooltipProvider>

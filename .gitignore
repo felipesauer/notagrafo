@@ -19,3 +19,5 @@ coverage/
 # playwright artifacts
 packages/dashboard/test-results/
 packages/dashboard/playwright-report/
+packages/dashboard/test-results-local/
+packages/dashboard/playwright-report-local/

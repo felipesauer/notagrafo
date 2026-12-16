@@ -2,6 +2,8 @@ import { type JSX } from 'react';
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router';
 import { useAuthStore } from './stores/auth.store.js';
 import { isAuthRequired } from './lib/auth-config.js';
+import { validarBuscaDocumentos, validarBuscaLigacoes } from './lib/documentos.js';
+import { MODO_LOCAL } from './dados/modo.js';
 import { AppShell } from './components/layout/AppShell.js';
 import { LoginPage } from './pages/Login.js';
 
@@ -16,12 +18,27 @@ const GraphPage = lazyRouteComponent(() => import('./pages/Graph.js'), 'GraphPag
 const ExportsPage = lazyRouteComponent(() => import('./pages/Exports.js'), 'ExportsPage');
 const SettingsPage = lazyRouteComponent(() => import('./pages/Settings.js'), 'SettingsPage');
 const RegisterPage = lazyRouteComponent(() => import('./pages/Register.js'), 'RegisterPage');
+const InicioDocumentosPage = lazyRouteComponent(() => import('./pages/documentos/InicioDocumentos.js'), 'InicioDocumentosPage');
+const DocumentosPage = lazyRouteComponent(() => import('./pages/documentos/Documentos.js'), 'DocumentosPage');
+const DocumentoPage = lazyRouteComponent(() => import('./pages/documentos/Documento.js'), 'DocumentoPage');
+const LigacoesPage = lazyRouteComponent(() => import('./pages/documentos/Ligacoes.js'), 'LigacoesPage');
+
+/**
+ * No painel local (demo sem servidor) só existem as telas de documentos. As
+ * rotas que dependem da API mandam para o Início em vez de mostrar erro.
+ */
+const soComServidor = MODO_LOCAL
+    ? () => {
+          throw redirect({ to: '/' });
+      }
+    : undefined;
 
 const rootRoute = createRootRoute({ component: Outlet });
 
 const loginRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/login',
+    beforeLoad: soComServidor,
     validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
         redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
     }),
@@ -32,6 +49,7 @@ const loginRoute = createRoute({
 const cadastroRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/register',
+    beforeLoad: soComServidor,
     component: RegisterPage,
 });
 
@@ -53,17 +71,37 @@ const protectedLayout = createRoute({
 
 // Aceita tanto componentes eager (() => JSX) quanto os lazy (AsyncRouteComponent).
 type RouteComponent = ReturnType<typeof lazyRouteComponent> | (() => JSX.Element);
+/** Rota interna que só existe com servidor (no painel local, volta ao Início). */
 const childRoute = (path: string, component: RouteComponent) =>
-    createRoute({ getParentRoute: () => protectedLayout, path, component });
+    createRoute({ getParentRoute: () => protectedLayout, path, component, beforeLoad: soComServidor });
 
 /**
- * Home (`/`): landing de BI do redesign (NOTA-EPIC-18) — reusa a OverviewPage
- * como painel-resumo. A navegação por entidade vive no Explorador (`/explorar`).
+ * Home (`/`): com servidor, o painel de BI (OverviewPage); no painel local, o
+ * Início dos documentos. A navegação por entidade vive no Explorador (`/explore`).
  */
 const homeRoute = createRoute({
     getParentRoute: () => protectedLayout,
     path: '/',
-    component: OverviewPage,
+    component: MODO_LOCAL ? InicioDocumentosPage : OverviewPage,
+});
+
+/** Documentos de todos os tipos e as ligações entre eles: existem nos dois modos. */
+const documentosRoute = createRoute({
+    getParentRoute: () => protectedLayout,
+    path: '/documents',
+    validateSearch: validarBuscaDocumentos,
+    component: DocumentosPage,
+});
+const documentoRoute = createRoute({
+    getParentRoute: () => protectedLayout,
+    path: '/documents/$chave',
+    component: DocumentoPage,
+});
+const ligacoesRoute = createRoute({
+    getParentRoute: () => protectedLayout,
+    path: '/links',
+    validateSearch: validarBuscaLigacoes,
+    component: LigacoesPage,
 });
 
 /**
@@ -76,6 +114,7 @@ const homeRoute = createRoute({
 const explorarRoute = createRoute({
     getParentRoute: () => protectedLayout,
     path: '/explore',
+    beforeLoad: soComServidor,
     validateSearch: (search: Record<string, unknown>): {
         entity?: string; peek?: string; q?: string; status?: string;
         ufEmitente?: string; cnpjEmitente?: string; ncm?: string; comImposto?: boolean; comReforma?: boolean;
@@ -115,6 +154,7 @@ const nfDetailRoute = childRoute('/invoice/$chave', NFDetailPage);
 const grafoRoute = createRoute({
     getParentRoute: () => protectedLayout,
     path: '/graph',
+    beforeLoad: soComServidor,
     validateSearch: (search: Record<string, unknown>): { cnpj?: string } => ({
         cnpj: typeof search.cnpj === 'string' ? search.cnpj : undefined,
     }),
@@ -142,6 +182,9 @@ const routeTree = rootRoute.addChildren([
     cadastroRoute,
     protectedLayout.addChildren([
         homeRoute,
+        documentosRoute,
+        documentoRoute,
+        ligacoesRoute,
         explorarRoute,
         visaoGeralRedirect,
         nfDetailRoute,

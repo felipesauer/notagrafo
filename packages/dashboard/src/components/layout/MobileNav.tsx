@@ -3,7 +3,9 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useUIStore } from '../../stores/ui.store.js';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui/sheet.js';
-import { RAIL_GROUPS } from './AppSidebar.js';
+import { MODO_LOCAL } from '../../dados/modo.js';
+import { ModoDemoLocal } from '../documentos/ModoDemoLocal.js';
+import { arquivoPublico, RAIL_GROUPS } from './AppSidebar.js';
 
 /**
  * Navegação mobile (redesign BI, NOTA-125): abaixo de md o rail lateral some, e
@@ -23,7 +25,7 @@ export function MobileNav(): JSX.Element {
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetContent side="left" className="w-64 p-0">
                 <SheetHeader className="flex-row items-center gap-2 border-b px-4 py-3 space-y-0">
-                    <img src="/notagrafo-logo.png" alt="notagrafo" className="h-7 w-auto" />
+                    <img src={arquivoPublico('notagrafo-logo.png')} alt="notagrafo" className="h-7 w-auto" />
                     <SheetTitle className="sr-only">notagrafo</SheetTitle>
                 </SheetHeader>
                 <nav className="flex flex-col gap-4 p-2">
@@ -51,6 +53,11 @@ export function MobileNav(): JSX.Element {
                         </div>
                     ))}
                 </nav>
+                {MODO_LOCAL && (
+                    <div className="px-3 pb-4">
+                        <ModoDemoLocal expandido />
+                    </div>
+                )}
             </SheetContent>
         </Sheet>
     );

@@ -4,7 +4,7 @@
  * navegador e guardados no localStorage. Qualquer outro valor usa a API.
  */
 import type { FonteDeDocumentos } from './fonte.js';
-import { criarFonteLocal } from './fonte.local.js';
+import { criarFonteLocal, type FonteLocal } from './fonte.local.js';
 import { criarFonteServidor } from './fonte.servidor.js';
 
 export type ModoDoPainel = 'servidor' | 'local';
@@ -21,4 +21,10 @@ let fonte: FonteDeDocumentos | undefined;
 export function fonteDeDocumentos(): FonteDeDocumentos {
     fonte ??= MODO_LOCAL ? criarFonteLocal() : criarFonteServidor();
     return fonte;
+}
+
+/** A fonte local, quando o painel roda sem servidor; undefined no modo servidor. */
+export function fonteLocal(): FonteLocal | undefined {
+    const f = fonteDeDocumentos();
+    return f.modo === 'local' ? (f as FonteLocal) : undefined;
 }

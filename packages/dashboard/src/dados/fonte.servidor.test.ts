@@ -27,17 +27,21 @@ describe('criarFonteServidor', () => {
     });
 
     it('busca detalhe, cadeia e resumo nas rotas certas', async () => {
-        const fn = requisicao({ chave: '1' }, { nos: [], arestas: [] }, { nos: [], arestas: [] }, { pendentes: 0 });
+        const fn = requisicao({ chave: '1' }, { nos: [], arestas: [] }, { nos: [], arestas: [] }, { pendentes: 0 }, {}, {});
         const f = fonte(fn);
         await expect(f.detalhe('1')).resolves.toEqual({ chave: '1' });
         await f.cadeia('1', 3);
         await f.cadeia('1');
         await f.resumo();
+        await f.grafo(50);
+        await f.grafo();
         expect(fn.mock.calls.map((c: Chamada) => c[0])).toEqual([
             '/documentos/1',
             '/documentos/1/cadeia?profundidade=3',
             '/documentos/1/cadeia',
             '/documentos/resumo',
+            '/documentos/grafo?limite=50',
+            '/documentos/grafo',
         ]);
     });
 

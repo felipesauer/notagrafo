@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { fonteDeDocumentos, MODO_LOCAL, modoDoPainel } from './modo.js';
+import { fonteDeDocumentos, fonteLocal, MODO_LOCAL, modoDoPainel } from './modo.js';
 
 describe('modoDoPainel', () => {
     it('só é local com VITE_MODO=local', () => {
@@ -14,5 +14,6 @@ describe('modoDoPainel', () => {
         const f = fonteDeDocumentos();
         expect(f.modo).toBe('servidor');
         expect(fonteDeDocumentos()).toBe(f);
+        expect(fonteLocal()).toBeUndefined();
     });
 });

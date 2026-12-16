@@ -72,6 +72,10 @@ export function criarFonteServidor(requisicao: Requisicao = apiFetch): FonteDeDo
             return requisicao<ResumoDocumentos>('/documentos/resumo');
         },
 
+        grafo(limite?: number) {
+            return requisicao<CadeiaDocumento>(`/documentos/grafo${consulta({ limite })}`);
+        },
+
         /**
          * Envia um arquivo por vez (XML ou ZIP) para POST /nf/upload. Cada um vira
          * um job na fila; a tela acompanha o processamento pelos ids devolvidos.

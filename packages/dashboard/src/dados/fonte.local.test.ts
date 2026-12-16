@@ -50,6 +50,7 @@ describe('criarFonteLocal', () => {
     it('começa vazia', async () => {
         const f = criarFonteLocal(arm);
         expect(f.modo).toBe('local');
+        expect(f.uso()).toEqual({ bytes: 0, limite: 5 * 1024 * 1024 });
         expect((await f.listar()).total).toBe(0);
         expect((await f.resumo()).pendentes).toBe(0);
         expect(await f.detalhe(CTE)).toBeUndefined();
@@ -72,6 +73,12 @@ describe('criarFonteLocal', () => {
         expect((await f.detalhe(CTE))?.ligacoes).toHaveLength(3);
         expect((await f.cadeia(MDFE, 1))?.nos).toHaveLength(2);
         expect((await f.resumo()).ligacoes.transporta).toBe(2);
+        const grafo = await f.grafo();
+        expect(grafo.nos).toHaveLength(7);
+        expect(grafo.arestas).toHaveLength(4);
+        expect((await f.grafo(1)).nos.length).toBeLessThan(7);
+
+        expect(f.uso().bytes).toBeGreaterThan(1000);
 
         // outra instância lê o mesmo armazenamento
         expect((await criarFonteLocal(arm).listar()).total).toBe(7);
