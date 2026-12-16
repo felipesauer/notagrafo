@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0](https://github.com/felipesauer/notagrafo/compare/core-v0.2.0...core-v0.3.0) (2026-12-16)
+
+
+### Features
+
+* **core:** ler NF-e, NFC-e, CT-e, MDF-e e NFS-e com ligações entre eles ([#108](https://github.com/felipesauer/notagrafo/issues/108)) ([608ec36](https://github.com/felipesauer/notagrafo/commit/608ec3683b11e5720dbd552412274d4ec3c79c3e))
+* **dashboard:** telas de Início, Documentos, Documento e Ligações ([#114](https://github.com/felipesauer/notagrafo/issues/114)) ([06eb7c1](https://github.com/felipesauer/notagrafo/commit/06eb7c1b37aea13030922fadd486be75a2e68f97))
+* **dashboard:** visual Grafo noturno e fonte de documentos que roda no navegador ([#115](https://github.com/felipesauer/notagrafo/issues/115)) ([2d4afcd](https://github.com/felipesauer/notagrafo/commit/2d4afcdd7de277e880768fba05cf83d2fb8ffd09))
+* gravar CT-e, MDF-e, NFS-e e as ligações entre documentos no grafo, no worker e na API ([#113](https://github.com/felipesauer/notagrafo/issues/113)) ([a1c2222](https://github.com/felipesauer/notagrafo/commit/a1c2222f2d94494077bf28056c815e412eb6397b))
+
 ## [0.2.0](https://github.com/felipesauer/notagrafo/compare/core-v0.1.0...core-v0.2.0) (2026-07-10)
 
 

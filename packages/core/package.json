@@ -1,6 +1,6 @@
 {
   "name": "@notagrafo/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Core domain for notagrafo: NF-e, NFC-e, CT-e, MDF-e and NFS-e parsing, links between documents, XSD validator and fiscal catalogs (NCM/CFOP).",
   "license": "MIT",
   "author": "Felipe Sauer",
