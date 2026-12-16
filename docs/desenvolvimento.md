@@ -105,7 +105,7 @@ A referência completa, comentada, está no [`.env.example`](../.env.example). A
 | `REDIS_URL` | `redis://localhost:6379` | fila BullMQ |
 | `WORKER_CONCURRENCY`, `JOB_MAX_RETRIES`, `JOB_BACKOFF_DELAY` | `4`, `3`, `5000` | processamento no worker |
 | `MAX_XML_BYTES` | `5242880` (5 MiB) | tamanho máximo de cada XML no upload |
-| `XML_STORAGE_DRIVER` | `local` | onde guardar o XML original: `local`, `s3` ou `minio` (qualquer servidor compatível com S3) |
+| `XML_STORAGE_DRIVER` | `local` no `.env.example` e no compose; `minio` se a variável faltar | onde guardar o XML original: `local`, `s3` ou `minio` (qualquer servidor compatível com S3) |
 | `PORT`, `NODE_ENV` | `3000`, `development` | API |
 | `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW` | `100`, `60000` | limite de requisições por janela (ms) |
 | `AUTH_ENABLED`, `DEMO_AUTH_ENABLED` | `true`, `true` | liga ou desliga a autenticação |
