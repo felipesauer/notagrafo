@@ -1,74 +1,40 @@
 import neo4j, { type Driver } from 'neo4j-driver';
-import type { DocumentoFiscal, TipoDocumento, TipoLigacao } from '@notagrafo/core';
+import {
+    POR_PAGINA_PADRAO,
+    POR_PAGINA_MAX,
+    PROFUNDIDADE_PADRAO,
+    PROFUNDIDADE_MAX,
+    type CadeiaDocumento,
+    type DocumentoDetalhe,
+    type DocumentoFiltros,
+    type DocumentoFiscal,
+    type DocumentoPagina,
+    type DocumentoResumo,
+    type EmpresaResumo,
+    type LigacaoDetalhe,
+    type ResumoDocumentos,
+    type TipoDocumento,
+    type TipoLigacao,
+} from '@notagrafo/core';
 import { RELACAO_POR_LIGACAO, RELACOES_ENTRE_DOCUMENTOS } from '../documento.repository.js';
 
-/** Empresa resumida, como aparece nas listas. */
-export interface EmpresaResumo {
-    cnpj: string;
-    razaoSocial: string;
-    uf?: string;
-}
-
-/** Documento resumido. `pendente` marca uma chave citada cujo XML ainda não chegou. */
-export interface DocumentoResumo {
-    chave: string;
-    tipo?: TipoDocumento;
-    numero?: string;
-    serie?: string;
-    dataEmissao?: string;
-    valorTotal?: number;
-    pendente: boolean;
-    emitente?: EmpresaResumo;
-    destinatario?: EmpresaResumo;
-}
-
-export interface DocumentoListaItem extends DocumentoResumo {
-    /** Quantas ligações o documento tem (saindo e chegando). */
-    ligacoes: number;
-}
-
-export interface DocumentoFiltros {
-    tipo?: TipoDocumento;
-    /** Parte da chave, do número ou do nome/CNPJ do emitente ou destinatário. */
-    busca?: string;
-    incluirPendentes?: boolean;
-}
-
-export interface DocumentoPagina {
-    itens: DocumentoListaItem[];
-    total: number;
-    pagina: number;
-    porPagina: number;
-}
-
-/** Uma ligação vista de um documento: o outro documento e o sentido. */
-export interface LigacaoDetalhe {
-    tipo: TipoLigacao;
-    sentido: 'saindo' | 'chegando';
-    documento: DocumentoResumo;
-}
-
-export interface DocumentoDetalhe extends DocumentoResumo {
-    ligacoes: LigacaoDetalhe[];
-    /** O documento completo no modelo comum, quando o XML foi importado. */
-    conteudo?: DocumentoFiscal;
-}
-
-export interface CadeiaDocumento {
-    nos: DocumentoResumo[];
-    arestas: Array<{ origem: string; destino: string; tipo: TipoLigacao }>;
-}
-
-export interface ResumoDocumentos {
-    porTipo: Record<TipoDocumento, number>;
-    pendentes: number;
-    ligacoes: Record<TipoLigacao, number>;
-}
-
-export const POR_PAGINA_PADRAO = 25;
-export const POR_PAGINA_MAX = 100;
-export const PROFUNDIDADE_PADRAO = 4;
-export const PROFUNDIDADE_MAX = 8;
+// Os tipos e limites são o contrato das rotas /documentos e moram no core, que o
+// modo local do dashboard também usa. Reexportados aqui para quem já os importava do graph.
+export {
+    POR_PAGINA_PADRAO,
+    POR_PAGINA_MAX,
+    PROFUNDIDADE_PADRAO,
+    PROFUNDIDADE_MAX,
+    type CadeiaDocumento,
+    type DocumentoDetalhe,
+    type DocumentoFiltros,
+    type DocumentoListaItem,
+    type DocumentoPagina,
+    type DocumentoResumo,
+    type EmpresaResumo,
+    type LigacaoDetalhe,
+    type ResumoDocumentos,
+} from '@notagrafo/core';
 
 const LIGACAO_POR_RELACAO: Readonly<Record<string, TipoLigacao>> = Object.fromEntries(
     Object.entries(RELACAO_POR_LIGACAO).map(([lig, rel]) => [rel, lig as TipoLigacao]),

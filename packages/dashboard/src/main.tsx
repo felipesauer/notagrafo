@@ -9,6 +9,8 @@ import { router } from './router.js';
 import { ErrorBoundary } from './components/shared.js';
 import './stores/theme.store.js'; // inicializa o tema (aplica data-theme)
 import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/space-grotesk/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
 import './styles/globals.css';
 
 /** Fallback traduzido do ErrorBoundary global. */

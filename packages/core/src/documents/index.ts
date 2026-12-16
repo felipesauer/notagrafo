@@ -16,6 +16,7 @@ import { DocumentoParseError, type DocumentoFiscal, type TipoDocumento } from '.
 export * from './types.js';
 export * from './chave.js';
 export * from './grafo.js';
+export * from './consulta.js';
 
 function tipoDaArvore(raiz: XmlObj): TipoDocumento | undefined {
     const nfe = filhoOpcional(raiz, 'NFe') ?? filhoOpcional(filho(raiz, 'nfeProc'), 'NFe');
