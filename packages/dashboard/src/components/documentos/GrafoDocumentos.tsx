@@ -1,4 +1,4 @@
-import { type JSX, memo, useMemo } from 'react';
+import { type JSX, memo, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Background,
@@ -9,8 +9,13 @@ import {
     Position,
     ReactFlow,
     ReactFlowProvider,
+    getNodesBounds,
+    getViewportForBounds,
+    useReactFlow,
+    useStore,
     type Edge,
     type EdgeProps,
+    type FitViewOptions,
     type Node,
     type NodeProps,
 } from '@xyflow/react';
@@ -98,6 +103,7 @@ export function GrafoDocumentos({
     onSelecionar,
     className,
     interativo = true,
+    painelDireita,
 }: {
     cadeia: CadeiaDocumento;
     foco?: string;
@@ -105,6 +111,11 @@ export function GrafoDocumentos({
     className?: string;
     /** Sem zoom nem arrasto, para os quadros pequenos do Início. */
     interativo?: boolean;
+    /**
+     * Largura em px de um painel que cobre a lateral direita quando há foco.
+     * O grafo se reenquadra para o documento escolhido não ficar embaixo dele.
+     */
+    painelDireita?: number;
 }): JSX.Element {
     const tema = useThemeStore((s) => s.tema);
     const vertical = useIsMobile();
@@ -141,7 +152,7 @@ export function GrafoDocumentos({
                     edgeTypes={tiposDeAresta}
                     colorMode={tema === 'escuro' ? 'dark' : 'light'}
                     fitView
-                    fitViewOptions={{ padding: 0.2, maxZoom: 1.2 }}
+                    fitViewOptions={ENQUADRAR}
                     minZoom={0.2}
                     nodesConnectable={false}
                     nodesDraggable={false}
@@ -155,8 +166,35 @@ export function GrafoDocumentos({
                 >
                     <Background gap={22} size={1} color="var(--border)" bgColor="transparent" />
                     {interativo && <Controls showInteractive={false} position="bottom-right" />}
+                    {painelDireita !== undefined && !vertical && <Reenquadrar foco={foco} painel={painelDireita} />}
                 </ReactFlow>
             </ReactFlowProvider>
         </div>
     );
+}
+
+/** Enquadramento inicial. Fora do componente para o React Flow não o reaplicar a cada render. */
+const ENQUADRAR: FitViewOptions = { padding: 0.2, maxZoom: 1.2 };
+
+/** Reenquadra o grafo quando o foco muda, deixando livre a faixa do painel. */
+function Reenquadrar({ foco, painel }: { foco?: string; painel: number }): null {
+    const { getNodes, setViewport } = useReactFlow();
+    const largura = useStore((s) => s.width);
+    const altura = useStore((s) => s.height);
+    const mexeu = useRef(false);
+    useEffect(() => {
+        if (!foco && !mexeu.current) return;
+        mexeu.current = true;
+        // espera o React Flow aplicar os nós novos antes de enquadrar
+        const espera = setTimeout(() => {
+            const nos = getNodes();
+            if (nos.length === 0 || largura === 0 || altura === 0) return;
+            // com foco, o grafo cabe só na faixa à esquerda do painel
+            const livre = foco ? Math.max(largura - painel - 32, largura * 0.4) : largura;
+            const vista = getViewportForBounds(getNodesBounds(nos), livre, altura, 0.2, 1.2, foco ? 0.1 : 0.2);
+            void setViewport(vista, { duration: 300 });
+        }, 60);
+        return () => clearTimeout(espera);
+    }, [foco, painel, largura, altura, getNodes, setViewport]);
+    return null;
 }
