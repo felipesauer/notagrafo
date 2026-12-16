@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mdfeProc xmlns="http://www.portalfiscal.inf.br/mdfe" versao="3.00">
+  <MDFe xmlns="http://www.portalfiscal.inf.br/mdfe">
+    <infMDFe versao="3.00" Id="MDFe51261223456789000195580010000000511510000017">
+      <ide>
+        <cUF>51</cUF>
+        <tpAmb>2</tpAmb>
+        <tpEmit>1</tpEmit>
+        <mod>58</mod>
+        <serie>1</serie>
+        <nMDF>51</nMDF>
+        <cMDF>51000001</cMDF>
+        <cDV>7</cDV>
+        <modal>1</modal>
+        <dhEmi>2026-12-01T11:30:00-04:00</dhEmi>
+        <tpEmis>1</tpEmis>
+        <procEmi>0</procEmi>
+        <verProc>notagrafo-demo</verProc>
+        <UFIni>MT</UFIni>
+        <UFFim>MT</UFFim>
+        <infMunCarrega>
+          <cMunCarrega>5103403</cMunCarrega>
+          <xMunCarrega>Cuiaba</xMunCarrega>
+        </infMunCarrega>
+      </ide>
+      <emit>
+        <CNPJ>23456789000195</CNPJ>
+        <IE>133456789</IE>
+        <xNome>Rapido MT Transportes LTDA</xNome>
+        <enderEmit>
+          <xLgr>Av Fernando Correa da Costa</xLgr>
+          <nro>3300</nro>
+          <xBairro>Coxipo</xBairro>
+          <cMun>5103403</cMun>
+          <xMun>Cuiaba</xMun>
+          <CEP>78080000</CEP>
+          <UF>MT</UF>
+        </enderEmit>
+      </emit>
+      <infModal versaoModal="3.00">
+        <rodo>
+          <veicTracao>
+            <placa>QBC1D23</placa>
+            <tara>8500</tara>
+            <condutor>
+              <xNome>Joao Pereira</xNome>
+              <CPF>11144477735</CPF>
+            </condutor>
+            <tpRod>03</tpRod>
+            <tpCar>02</tpCar>
+            <UF>MT</UF>
+          </veicTracao>
+        </rodo>
+      </infModal>
+      <infDoc>
+        <infMunDescarga>
+          <cMunDescarga>5107925</cMunDescarga>
+          <xMunDescarga>Sorriso</xMunDescarga>
+          <infCTe>
+            <chCTe>51261223456789000195570010000000031300000010</chCTe>
+          </infCTe>
+        </infMunDescarga>
+      </infDoc>
+      <tot>
+        <qCTe>1</qCTe>
+        <vCarga>17700.00</vCarga>
+        <cUnid>01</cUnid>
+        <qCarga>2150.0000</qCarga>
+      </tot>
+    </infMDFe>
+  </MDFe>
+  <protMDFe versao="3.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <chMDFe>51261223456789000195580010000000511510000017</chMDFe>
+      <dhRecbto>2026-12-01T11:30:40-04:00</dhRecbto>
+      <nProt>951260000000051</nProt>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado o uso do MDF-e</xMotivo>
+    </infProt>
+  </protMDFe>
+</mdfeProc>

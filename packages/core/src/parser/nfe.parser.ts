@@ -282,7 +282,19 @@ function extractReferences(ide: XmlObj): string[] {
  * @throws {NFeParseError} se o XML não tiver estrutura de NFe.
  */
 export function parseNFe(xml: string, importadoEm: Date): ParsedNF {
-    const root = parser.parse(xml) as XmlObj;
+    return parseNFeTree(parser.parse(xml) as unknown, importadoEm);
+}
+
+/**
+ * Mesma extração de {@link parseNFe}, a partir da árvore já lida pelo
+ * fast-xml-parser (atributos com prefixo `@_`, valores como string). Permite ler
+ * o XML uma vez só quando o chamador já precisou inspecioná-lo, como na detecção
+ * do tipo de documento em `documents/`. `det` pode vir como objeto ou array.
+ *
+ * @throws {NFeParseError} se a árvore não tiver estrutura de NFe.
+ */
+export function parseNFeTree(tree: unknown, importadoEm: Date): ParsedNF {
+    const root = isObj(tree) ? tree : {};
     const proc = isObj(root.nfeProc) ? root.nfeProc : undefined;
     const nfe = isObj(root.NFe) ? root.NFe : isObj(proc?.NFe) ? proc.NFe : undefined;
     const infNFe = isObj(nfe?.infNFe) ? nfe.infNFe : undefined;
@@ -318,7 +330,8 @@ export function parseNFe(xml: string, importadoEm: Date): ParsedNF {
     const emitente = parseCompany(emit, true);
     const destinatario = dest ? parseCompany(dest, false) : undefined;
 
-    const detList = Array.isArray(infNFe.det) ? (infNFe.det as XmlObj[]) : [];
+    const detRaw = infNFe.det;
+    const detList = (Array.isArray(detRaw) ? detRaw : detRaw === undefined ? [] : [detRaw]).filter(isObj);
     const itens: ParsedItem[] = detList.map((det) => parseItem(det, cnpjEmit));
 
     return {

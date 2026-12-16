@@ -9,3 +9,4 @@ export * from './catalog/cfop.catalog.js';
 export * from './parser/xsd.registry.js';
 export * from './parser/nfe.validator.js';
 export * from './parser/nfe.parser.js';
+export * from './documents/index.js';
