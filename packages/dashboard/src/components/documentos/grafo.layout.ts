@@ -1,5 +1,6 @@
 /**
- * Posições do grafo de documentos: dagre da esquerda para a direita, seguindo o
+ * Posições do grafo de documentos: dagre da esquerda para a direita (ou de cima
+ * para baixo no celular), seguindo o
  * sentido das ligações (o CT-e à esquerda da NF-e que ele transporta, o MDF-e à
  * esquerda do CT-e). Fica separado do componente para ser testado sem React.
  */
@@ -40,9 +41,19 @@ export function vizinhanca(cadeia: CadeiaDocumento, chave: string): Set<string> 
     return perto;
 }
 
-export function posicionar(cadeia: CadeiaDocumento): { nos: NoPosicionado[]; arestas: ArestaDoGrafo[] } {
+/** LR (padrão) na tela larga; TB no celular, para o grafo caber em pé. */
+export type DirecaoDoGrafo = 'LR' | 'TB';
+
+export function posicionar(
+    cadeia: CadeiaDocumento,
+    direcao: DirecaoDoGrafo = 'LR',
+): { nos: NoPosicionado[]; arestas: ArestaDoGrafo[] } {
     const g = new Dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
-    g.setGraph({ rankdir: 'LR', nodesep: 36, ranksep: 110, marginx: 24, marginy: 24 });
+    g.setGraph(
+        direcao === 'LR'
+            ? { rankdir: 'LR', nodesep: 36, ranksep: 110, marginx: 24, marginy: 24 }
+            : { rankdir: 'TB', nodesep: 24, ranksep: 70, marginx: 16, marginy: 16 },
+    );
     for (const n of cadeia.nos) g.setNode(n.chave, { width: LARGURA_NO, height: ALTURA_NO });
     for (const a of cadeia.arestas) g.setEdge(a.origem, a.destino);
     Dagre.layout(g);

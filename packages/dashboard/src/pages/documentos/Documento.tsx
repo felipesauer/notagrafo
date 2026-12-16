@@ -90,7 +90,7 @@ export function DocumentoPage(): JSX.Element {
                 }
             />
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] [&>*]:min-w-0">
                 <div className="space-y-6">
                     <Card className="subir gap-3">
                         <CardHeader>

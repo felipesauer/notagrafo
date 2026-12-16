@@ -19,6 +19,7 @@ import type { CadeiaDocumento, DocumentoResumo, TipoLigacao } from '@notagrafo/c
 import { COR_DA_LIGACAO, formatarMoeda, tituloDoDocumento, visualDoDocumento } from '../../lib/documentos.js';
 import { cn } from '../../lib/utils.js';
 import { useThemeStore } from '../../stores/theme.store.js';
+import { useIsMobile } from '../../hooks/use-mobile.js';
 import { ALTURA_NO, LARGURA_NO, posicionar, vizinhanca } from './grafo.layout.js';
 import { SeloTipo } from './SeloTipo.js';
 
@@ -26,6 +27,7 @@ interface DadosNo extends Record<string, unknown> {
     doc: DocumentoResumo;
     foco: boolean;
     apagado: boolean;
+    vertical: boolean;
 }
 
 interface DadosAresta extends Record<string, unknown> {
@@ -38,7 +40,7 @@ type ArestaDoc = Edge<DadosAresta, 'ligacao'>;
 
 const NoDocumento = memo(function NoDocumento({ data }: NodeProps<NoDoc>): JSX.Element {
     const { i18n } = useTranslation();
-    const { doc, foco, apagado } = data;
+    const { doc, foco, apagado, vertical } = data;
     const v = visualDoDocumento(doc);
     return (
         <div
@@ -52,7 +54,7 @@ const NoDocumento = memo(function NoDocumento({ data }: NodeProps<NoDoc>): JSX.E
         >
             <span aria-hidden className={cn('absolute inset-y-0 left-0 w-1', v.ponto)} />
             {foco && <span aria-hidden className="halo pointer-events-none absolute inset-0 rounded-lg ring-2 ring-primary/50" />}
-            <Handle type="target" position={Position.Left} className="!size-1.5 !border-0 !bg-transparent" />
+            <Handle type="target" position={vertical ? Position.Top : Position.Left} className="!size-1.5 !border-0 !bg-transparent" />
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                     <SeloTipo doc={doc} />
@@ -63,7 +65,7 @@ const NoDocumento = memo(function NoDocumento({ data }: NodeProps<NoDoc>): JSX.E
                     {!doc.pendente && doc.valorTotal !== undefined && ` · ${formatarMoeda(doc.valorTotal, i18n.language)}`}
                 </p>
             </div>
-            <Handle type="source" position={Position.Right} className="!size-1.5 !border-0 !bg-transparent" />
+            <Handle type="source" position={vertical ? Position.Bottom : Position.Right} className="!size-1.5 !border-0 !bg-transparent" />
         </div>
     );
 });
@@ -105,8 +107,9 @@ export function GrafoDocumentos({
     interativo?: boolean;
 }): JSX.Element {
     const tema = useThemeStore((s) => s.tema);
+    const vertical = useIsMobile();
     const { nos, arestas } = useMemo(() => {
-        const pos = posicionar(cadeia);
+        const pos = posicionar(cadeia, vertical ? 'TB' : 'LR');
         const perto = foco ? vizinhanca(cadeia, foco) : undefined;
         const nos: NoDoc[] = pos.nos.map((n) => ({
             id: n.doc.chave,
@@ -114,7 +117,7 @@ export function GrafoDocumentos({
             position: { x: n.x, y: n.y },
             width: LARGURA_NO,
             height: ALTURA_NO,
-            data: { doc: n.doc, foco: n.doc.chave === foco, apagado: !!perto && !perto.has(n.doc.chave) },
+            data: { doc: n.doc, foco: n.doc.chave === foco, apagado: !!perto && !perto.has(n.doc.chave), vertical },
             draggable: false,
             connectable: false,
         }));
@@ -126,7 +129,7 @@ export function GrafoDocumentos({
             data: { tipo: a.tipo, apagada: !!perto && !(perto.has(a.origem) && perto.has(a.destino)) },
         }));
         return { nos, arestas };
-    }, [cadeia, foco]);
+    }, [cadeia, foco, vertical]);
 
     return (
         <div className={cn('h-full w-full', className)} data-testid="grafo-documentos">
@@ -150,7 +153,7 @@ export function GrafoDocumentos({
                     onPaneClick={() => onSelecionar?.(undefined)}
                     style={{ background: 'transparent' }}
                 >
-                    <Background gap={22} size={1} color="var(--border)" />
+                    <Background gap={22} size={1} color="var(--border)" bgColor="transparent" />
                     {interativo && <Controls showInteractive={false} position="bottom-right" />}
                 </ReactFlow>
             </ReactFlowProvider>

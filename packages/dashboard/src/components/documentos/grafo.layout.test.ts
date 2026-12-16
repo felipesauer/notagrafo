@@ -26,6 +26,13 @@ describe('grafo de documentos', () => {
         expect(arestas.map((a) => a.id)).toContain('cte-transporta-nfe');
     });
 
+    it('no celular empilha de cima para baixo', () => {
+        const { nos } = posicionar(cadeia, 'TB');
+        const y = Object.fromEntries(nos.map((n) => [n.doc.chave, n.y]));
+        expect(y.mdfe).toBeLessThan(y.cte!);
+        expect(y.cte).toBeLessThan(y.nfe!);
+    });
+
     it('esconde os tipos desligados e as ligações que ficaram soltas, mantendo pendentes', () => {
         const f = filtrarPorTipo(cadeia, new Set(['nfe', 'mdfe']));
         expect(f.nos.map((n) => n.chave)).toEqual(['nfe', 'mdfe', 'x']);

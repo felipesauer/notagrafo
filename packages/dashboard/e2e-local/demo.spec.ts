@@ -3,11 +3,20 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 /** Captura da tela inteira, guardada junto do resultado do teste. */
 async function capturar(page: Page, info: TestInfo, nome: string): Promise<void> {
     await page.waitForTimeout(700); // deixa as animações de entrada terminarem
+    // O conteúdo rola dentro do <main>, então a captura de página inteira não o
+    // pega. Estica a janela até a altura do conteúdo antes de capturar.
+    const tamanho = page.viewportSize();
+    const altura = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main, body')].map((e) => e.scrollHeight)));
+    if (tamanho && altura > tamanho.height) {
+        await page.setViewportSize({ width: tamanho.width, height: Math.min(altura, 4000) });
+        await page.waitForTimeout(300);
+    }
     await page.screenshot({ path: info.outputPath(`${nome}.png`), fullPage: true });
     // Cópia leve para revisão rápida pelo log do CI (só quando pedido).
     if (process.env.CAPTURAS_NO_LOG) {
         await page.screenshot({ path: `test-results-local/log/${info.project.name}-${nome}.jpg`, fullPage: true, type: 'jpeg', quality: 55 });
     }
+    if (tamanho) await page.setViewportSize(tamanho);
 }
 
 /** Abre o menu no celular quando o item não está visível na lateral. */
@@ -39,7 +48,7 @@ test.describe('painel local (demo do GitHub Pages)', () => {
         await expect(kpis).toHaveCount(4);
         await expect(kpis.first()).toContainText('7');
         await expect(page.getByText('Cadeia em destaque', { exact: true })).toBeVisible();
-        await expect(page.getByTestId('cadeia-documentos').locator('li').first()).toBeVisible();
+        await expect(page.getByTestId('grafo-documentos').locator('.react-flow__node')).toHaveCount(5);
         await expect(page.getByTestId('por-tipo-nfe')).toContainText('3');
         await expect(page.getByTestId('tabela-documentos').locator('tbody tr')).toHaveCount(6);
         await capturar(page, info, '02-inicio');

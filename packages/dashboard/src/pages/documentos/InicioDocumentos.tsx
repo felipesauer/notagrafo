@@ -7,7 +7,6 @@ import { TIPOS_DOCUMENTO, type CadeiaDocumento } from '@notagrafo/core/documento
 import { KpiCard } from '../../components/KpiCard.js';
 import { PageHeader } from '../../components/PageHeader.js';
 import { EmptyState, InlineError, LoadingSkeleton } from '../../components/shared.js';
-import { CadeiaDocumentos } from '../../components/documentos/CadeiaDocumentos.js';
 import { GrafoDocumentos } from '../../components/documentos/GrafoDocumentos.js';
 import { JanelaDeImportacao } from '../../components/documentos/Importacao.js';
 import { TabelaDocumentos } from '../../components/documentos/TabelaDocumentos.js';
@@ -104,7 +103,7 @@ export function InicioDocumentosPage(): JSX.Element {
                 />
             ) : (
                 <div className="space-y-6">
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                         {[
                             { label: t('documentos.kpi.documentos'), value: total.toLocaleString(i18n.language), icon: <FileStack />, hint: t('documentos.kpi.documentosDica') },
                             { label: t('documentos.kpi.valorNotas'), value: formatarMoedaCurta(valorNotas, i18n.language), icon: <Coins />, hint: t('documentos.kpi.valorNotasDica') },
@@ -112,12 +111,12 @@ export function InicioDocumentosPage(): JSX.Element {
                             { label: t('documentos.kpi.pendentes'), value: (r?.pendentes ?? 0).toLocaleString(i18n.language), icon: <Unlink />, hint: t('documentos.kpi.pendentesDica') },
                         ].map((k, i) => (
                             <div key={k.label} className="subir" style={{ '--atraso': `${i * 60}ms` } as CSSProperties}>
-                                <KpiCard label={k.label} value={k.value} icon={k.icon} hint={k.hint} />
+                                <KpiCard label={k.label} value={k.value} icon={k.icon} hint={k.hint} semTendencia />
                             </div>
                         ))}
                     </div>
 
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
                         <Card className="subir gap-3 overflow-hidden" style={{ '--atraso': '200ms' } as CSSProperties}>
                             <CardHeader className="flex flex-row items-start justify-between gap-2">
                                 <div className="space-y-1">
@@ -134,20 +133,15 @@ export function InicioDocumentosPage(): JSX.Element {
                             </CardHeader>
                             <CardContent>
                                 {cadeia.data ? (
-                                    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                                        <div className="h-64 rounded-lg border bg-background/40">
-                                            <GrafoDocumentos
-                                                cadeia={cadeia.data}
-                                                foco={destaque}
-                                                interativo={false}
-                                                onSelecionar={(chave) =>
-                                                    chave && navigate({ to: '/documents/$chave' as string, params: { chave } as never })
-                                                }
-                                            />
-                                        </div>
-                                        <div className="max-h-64 overflow-auto pr-1">
-                                            <CadeiaDocumentos cadeia={cadeia.data} atual={destaque} onImportar={() => setImportando(true)} />
-                                        </div>
+                                    <div className="h-80 rounded-lg border bg-background/40 md:h-72">
+                                        <GrafoDocumentos
+                                            cadeia={cadeia.data}
+                                            foco={destaque}
+                                            interativo={false}
+                                            onSelecionar={(chave) =>
+                                                chave && navigate({ to: '/documents/$chave' as string, params: { chave } as never })
+                                            }
+                                        />
                                     </div>
                                 ) : grafo.isLoading || cadeia.isLoading ? (
                                     <LoadingSkeleton variant="card" />
