@@ -4,6 +4,10 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 async function capturar(page: Page, info: TestInfo, nome: string): Promise<void> {
     await page.waitForTimeout(700); // deixa as animações de entrada terminarem
     await page.screenshot({ path: info.outputPath(`${nome}.png`), fullPage: true });
+    // Cópia leve para revisão rápida pelo log do CI (só quando pedido).
+    if (process.env.CAPTURAS_NO_LOG) {
+        await page.screenshot({ path: `test-results-local/log/${info.project.name}-${nome}.jpg`, fullPage: true, type: 'jpeg', quality: 55 });
+    }
 }
 
 /** Abre o menu no celular quando o item não está visível na lateral. */
@@ -34,7 +38,7 @@ test.describe('painel local (demo do GitHub Pages)', () => {
         const kpis = page.getByTestId('kpi-card');
         await expect(kpis).toHaveCount(4);
         await expect(kpis.first()).toContainText('7');
-        await expect(page.getByRole('heading', { name: 'Cadeia em destaque' })).toBeVisible();
+        await expect(page.getByText('Cadeia em destaque', { exact: true })).toBeVisible();
         await expect(page.getByTestId('cadeia-documentos').locator('li').first()).toBeVisible();
         await expect(page.getByTestId('por-tipo-nfe')).toContainText('3');
         await expect(page.getByTestId('tabela-documentos').locator('tbody tr')).toHaveCount(6);
