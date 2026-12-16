@@ -21,10 +21,11 @@ sabem de onde vêm os dados.
 
 - Quatro números no topo: documentos importados, valor em notas (NF-e, NFC-e e NFS-e), ligações e
   documentos pendentes. O frete do CT-e e a carga do MDF-e ficam fora da soma, porque repetiriam o
-  valor das notas que eles levam.
+  valor das notas que eles levam. As devoluções entram na soma como qualquer nota.
 - **Cadeia em destaque:** o documento com mais ligações e tudo o que se liga a ele, em grafo.
-- **Por tipo de documento:** quantos de cada tipo, com uma barra para comparar. Clicar num tipo abre a
-  lista já filtrada.
+- **Por tipo de documento:** quantos de cada tipo e o valor somado, com uma barra para comparar.
+  Clicar num tipo abre a lista já filtrada. Embaixo, quantas ligações há de cada tipo, com atalho para
+  a tela de Ligações.
 - **Emitidos por último:** os documentos mais recentes, com atalho para a lista completa.
 - Sem documentos, a tela oferece **Carregar exemplos** (no modo local) e **Importar XML**.
 

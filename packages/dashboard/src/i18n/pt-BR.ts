@@ -318,7 +318,7 @@ export const ptBR = {
             documentos: 'Documentos',
             documentosDica: 'importados',
             valorNotas: 'Valor em notas',
-            valorNotasDica: 'NF-e, NFC-e e NFS-e',
+            valorNotasDica: 'NF-e, NFC-e e NFS-e, devoluções incluídas',
             ligacoes: 'Ligações',
             ligacoesDica: 'entre documentos',
             pendentes: 'Pendentes',

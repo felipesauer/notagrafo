@@ -8,7 +8,7 @@ import { GrafoDocumentos } from '../../components/documentos/GrafoDocumentos.js'
 import { filtrarPorTipo } from '../../components/documentos/grafo.layout.js';
 import { SeloTipo } from '../../components/documentos/SeloTipo.js';
 import { Button } from '../../components/ui/button.js';
-import { useDocumento, useGrafoDocumentos } from '../../dados/hooks.js';
+import { useDocumento, useGrafoDocumentos, useResumoDocumentos } from '../../dados/hooks.js';
 import {
     chaveDaLigacao,
     COR_DA_LIGACAO,
@@ -29,6 +29,10 @@ export function LigacoesPage(): JSX.Element {
     const navigate = useNavigate();
     const { foco } = useSearch({ strict: false }) as { foco?: string };
     const grafo = useGrafoDocumentos(GRAFO_LIMITE_PADRAO);
+    const resumo = useResumoDocumentos();
+    // O grafo foi cortado só quando há mais documentos importados que o limite;
+    // contar os nós não serve, porque eles incluem os ligados e os pendentes.
+    const importados = resumo.data ? TIPOS_DOCUMENTO.reduce((s, tipo) => s + resumo.data.porTipo[tipo], 0) : 0;
     const [visiveis, setVisiveis] = useState<ReadonlySet<TipoDocumento>>(() => new Set(TIPOS_DOCUMENTO));
 
     const filtrado = useMemo(() => (grafo.data ? filtrarPorTipo(grafo.data, visiveis) : undefined), [grafo.data, visiveis]);
@@ -102,7 +106,7 @@ export function LigacoesPage(): JSX.Element {
                 ) : (
                     <>
                         <GrafoDocumentos cadeia={filtrado} foco={foco} onSelecionar={selecionar} />
-                        {(grafo.data?.nos.length ?? 0) >= GRAFO_LIMITE_PADRAO && (
+                        {importados > GRAFO_LIMITE_PADRAO && (
                             <p className="pointer-events-none absolute bottom-3 left-4 text-xs text-muted-foreground">
                                 {t('documentos.grafo.limite', { n: GRAFO_LIMITE_PADRAO })}
                             </p>

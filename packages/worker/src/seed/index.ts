@@ -59,10 +59,11 @@ export interface SeedResult {
 
 /**
  * Gera `count` NF-e fictícias e as processa pelo pipeline normal (validação XSD,
- * leitura, grafo e storage). A cada sete notas sai uma devolução; a cada três
- * vendas, um CT-e que as transporta; a cada dois CT-e, um MDF-e que os manifesta.
- * Assim o grafo da demo tem cadeias venda, transporte e viagem. Reproduzível
- * pelo `seed`.
+ * leitura, grafo e storage). A cada sete notas sai uma devolução. A cada três
+ * vendas sai um CT-e com a primeira delas e as outras do mesmo remetente e
+ * destinatário; as demais ficam sem transporte, como uma venda que o cliente
+ * retira. A cada dois CT-e sai um MDF-e que os manifesta. Assim o grafo da demo
+ * tem cadeias venda, transporte e viagem. Reproduzível pelo `seed`.
  */
 export async function runSeed(opts: SeedOptions, deps: SeedDeps = {}): Promise<SeedResult> {
     const rng = makeRng(opts.seed ?? 42);
@@ -102,7 +103,7 @@ export async function runSeed(opts: SeedOptions, deps: SeedDeps = {}): Promise<S
 
     // Chaves de vendas já emitidas, alvo das devoluções (aresta DEVOLVE).
     const chavesVenda: string[] = [];
-    // Vendas ainda sem transporte e CT-e ainda sem manifesto.
+    // Vendas da rodada atual (até três) e CT-e ainda sem manifesto.
     let semTransporte: GeneratedNFe[] = [];
     let semManifesto: GeneratedCTe[] = [];
     for (let i = 1; i <= opts.count; i++) {
@@ -119,7 +120,8 @@ export async function runSeed(opts: SeedOptions, deps: SeedDeps = {}): Promise<S
         chavesVenda.push(nota.chaveAcesso);
         semTransporte.push(nota);
 
-        // O CT-e leva as vendas do mesmo remetente e destinatário da primeira.
+        // O CT-e leva as vendas do mesmo remetente e destinatário da primeira; as outras
+        // ficam sem transporte (retiradas pelo cliente) e a próxima rodada começa do zero.
         if (semTransporte.length >= VENDAS_POR_CTE) {
             const primeira = semTransporte[0]!;
             const carga = semTransporte.filter(

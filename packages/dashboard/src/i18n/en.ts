@@ -318,7 +318,7 @@ export const en = {
             documentos: 'Documents',
             documentosDica: 'imported',
             valorNotas: 'Invoice value',
-            valorNotasDica: 'NF-e, NFC-e and NFS-e',
+            valorNotasDica: 'NF-e, NFC-e and NFS-e, returns included',
             ligacoes: 'Links',
             ligacoesDica: 'between documents',
             pendentes: 'Pending',
