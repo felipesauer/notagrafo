@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Driver } from 'neo4j-driver';
-import { runMigrations, MIGRATIONS } from './migrations.js';
+import { runMigrations, MIGRATIONS, DATA_MIGRATIONS } from './migrations.js';
 
 /**
  * Driver fake que falha as primeiras `failFirst` sessões inteiras (simulando o
@@ -32,7 +32,9 @@ describe('runMigrations (unit)', () => {
             }),
         } as unknown as Driver;
         await runMigrations(driver, { attempts: 3, delayMs: 0 });
-        expect(runs).toHaveLength(MIGRATIONS.length);
+        expect(runs).toHaveLength(MIGRATIONS.length + DATA_MIGRATIONS.length);
+        // os ajustes de dados vêm depois das constraints e índices
+        expect(runs.slice(MIGRATIONS.length)).toEqual([...DATA_MIGRATIONS]);
     });
 
     it('faz retry e tem sucesso após falhas iniciais de conexão', async () => {

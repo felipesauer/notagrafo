@@ -1,10 +1,11 @@
 import { Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
 import type { Driver } from 'neo4j-driver';
-import { parseNFe } from '@notagrafo/core';
-import { getInvoice } from '@notagrafo/graph';
+import { lerDocumento, parseNFe, ROTULO_DOCUMENTO, type TipoDocumento } from '@notagrafo/core';
+import { getDocumento, getInvoice } from '@notagrafo/graph';
 import { NF_QUEUE, defaultJobOptions, workerConfigFromEnv, type WorkerConfig } from './config.js';
 import type { ProcessNFeJobData } from '../jobs/process-nfe.job.js';
+import type { ProcessDocumentoJobData } from '../jobs/process-documento.job.js';
 
 /** Erro de duplicata: a chaveAcesso já existe no grafo (regra 1 → 409). */
 export class NotaFiscalDuplicadaError extends Error {
@@ -72,4 +73,55 @@ export async function enqueueNFe(
     );
 
     return { jobId: job.id ?? chaveAcesso, chaveAcesso };
+}
+
+/** Erro de duplicata para qualquer documento: a chave já foi importada (→ 409). */
+export class DocumentoDuplicadoError extends Error {
+    readonly chave: string;
+    readonly tipo: TipoDocumento;
+    constructor(chave: string, tipo: TipoDocumento) {
+        super(`${ROTULO_DOCUMENTO[tipo]} com chave ${chave} já existe.`);
+        this.name = 'DocumentoDuplicadoError';
+        this.chave = chave;
+        this.tipo = tipo;
+    }
+}
+
+export interface EnqueueDocumentoResult {
+    jobId: string;
+    chave: string;
+    tipo: TipoDocumento;
+}
+
+/**
+ * Enfileira qualquer documento suportado (NF-e, NFC-e, CT-e, MDF-e, NFS-e),
+ * bloqueando duplicatas pela chave. Um documento que só existe como pendente
+ * (citado por outro, ainda não importado) pode ser importado normalmente.
+ *
+ * @throws {XmlMuitoGrandeError} se o XML passar do teto.
+ * @throws {DocumentoParseError} se o XML não for de um tipo suportado.
+ * @throws {DocumentoDuplicadoError} se a chave já tiver sido importada.
+ */
+export async function enqueueDocumento(
+    queue: Queue<ProcessDocumentoJobData>,
+    driver: Driver,
+    xml: string,
+    opts?: { origem?: string; config?: WorkerConfig },
+): Promise<EnqueueDocumentoResult> {
+    const config = opts?.config ?? workerConfigFromEnv();
+    const bytes = Buffer.byteLength(xml, 'utf8');
+    if (bytes > config.maxXmlBytes) throw new XmlMuitoGrandeError(bytes, config.maxXmlBytes);
+
+    const { chave, tipo } = lerDocumento(xml);
+
+    const existente = await getDocumento(driver, chave);
+    if (existente && !existente.pendente) throw new DocumentoDuplicadoError(chave, tipo);
+
+    const job = await queue.add(
+        'process-documento',
+        { xml, ...(opts?.origem ? { origem: opts.origem } : {}) },
+        { jobId: chave, ...defaultJobOptions(config) },
+    );
+
+    return { jobId: job.id ?? chave, chave, tipo };
 }

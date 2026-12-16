@@ -23,6 +23,7 @@ import { loggerConfig } from './observability/logger.js';
 import { nfRoutes } from './nf/nf.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
 import { companyRoutes } from './routes/company.routes.js';
+import { documentoRoutes } from './routes/documento.routes.js';
 import { statsRoutes } from './routes/stats.routes.js';
 import { alertRoutes } from './routes/alert.routes.js';
 import { exportRoutes } from './export/export.routes.js';
@@ -103,6 +104,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
             if (opts.driver) {
                 await authRoutes(api, opts.driver);
                 await companyRoutes(api, opts.driver);
+                await documentoRoutes(api, opts.driver);
                 await statsRoutes(api, opts.driver);
                 await alertRoutes(api, opts.driver);
                 if (exportService) await exportRoutes(api, exportService);

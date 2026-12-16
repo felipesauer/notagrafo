@@ -78,6 +78,8 @@ export interface RawDataNode {
     // String livre — ex: '3.10', '4.00', '4.01'.
     // Aceitar qualquer versão cujo XSD esteja presente em packages/core/src/schemas/xsd/
     versaoSchema: string;
+    /** O documento no modelo comum (`lerDocumento`), em JSON. Base do detalhe genérico de documentos. */
+    documentoJson?: string;
 }
 
 export interface EventoNode {

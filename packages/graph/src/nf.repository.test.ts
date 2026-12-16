@@ -37,14 +37,15 @@ describe('mergeInvoice (unit, driver fake)', () => {
         const cyphers = runs.map((r) => r.cypher).join('\n---\n');
         // sequência essencial do padrão MERGE (01 schema dados §4)
         expect(cyphers).toContain('MERGE (emit:Empresa {cnpj: $cnpj})');
-        expect(cyphers).toContain('MERGE (nf:NotaFiscal {chaveAcesso: $chave})');
+        expect(cyphers).toContain('MERGE (nf:Documento {chave: $chave})');
+        expect(cyphers).toContain('SET nf:NotaFiscal:NFe');
         expect(cyphers).toContain('MERGE (nf)-[:TEM_RAW]->(raw:RawData)');
         expect(cyphers).toContain('MERGE (emit)-[:EMITIU]->(nf)');
         expect(cyphers).toContain("CREATE (ev:Evento {tipo: 'importada'");
         // pelo menos um item gravado (CONTÉM)
         expect(cyphers).toContain('MERGE (nf)-[c:CONTÉM {numeroItem: $numeroItem}]->(prod)');
         // datas serializadas como ISO string (não Date) no SET da NF
-        const setNF = runs.find((r) => r.cypher.includes('MERGE (nf:NotaFiscal'))!;
+        const setNF = runs.find((r) => r.cypher.includes('MERGE (nf:Documento'))!;
         expect((setNF.params.dados as { dataEmissao: unknown }).dataEmissao).toEqual(expect.any(String));
         // a sessão foi fechada
         expect(fake.sessionsClosed).toBe(1);
@@ -84,7 +85,7 @@ describe('mergeInvoice (unit, driver fake)', () => {
     it('achata os totais da NF como propriedades total_* no nó', async () => {
         const { driver, runs } = makeFakeDriver(() => []);
         await mergeInvoice(driver, payloadFrom('nfe-tributada-v4.00.xml'));
-        const setNF = runs.find((r) => r.cypher.includes('MERGE (nf:NotaFiscal'))!;
+        const setNF = runs.find((r) => r.cypher.includes('MERGE (nf:Documento'))!;
         const dados = setNF.params.dados as Record<string, unknown>;
         expect(dados.total_vNF).toBe(1373.5);
         expect(dados.total_vICMS).toBe(180);
@@ -98,7 +99,7 @@ describe('mergeInvoice (unit, driver fake)', () => {
         const dados = payload();
         dados.totais = { ...dados.totais, vIBS: 105, vIBSUF: 85, vIBSMun: 20, vCBS: 93, vIS: 10 };
         await mergeInvoice(driver, dados);
-        const setNF = runs.find((r) => r.cypher.includes('MERGE (nf:NotaFiscal'))!;
+        const setNF = runs.find((r) => r.cypher.includes('MERGE (nf:Documento'))!;
         const p = setNF.params.dados as Record<string, unknown>;
         expect(p.total_vIBS).toBe(105);
         expect(p.total_vIBSUF).toBe(85);
@@ -112,9 +113,11 @@ describe('mergeInvoice (unit, driver fake)', () => {
         await mergeInvoice(driver, payloadFrom('nfe-devolucao-ref-v4.00.xml'));
         const devolve = runs.find((r) => r.cypher.includes('DEVOLVE'));
         expect(devolve).toBeTruthy();
-        expect(devolve!.cypher).toContain('MERGE (orig:NotaFiscal {chaveAcesso: $chaveRef})');
-        expect(devolve!.cypher).toContain('MERGE (nf)-[d:DEVOLVE]->(orig)');
-        expect(devolve!.params.chaveRef).toBe('35200114200166000187550010000000071234567890');
+        expect(devolve!.cypher).toContain('MERGE (alvo:Documento {chave: $alvo})');
+        expect(devolve!.cypher).toContain('SET alvo:NotaFiscal, alvo.chaveAcesso = $alvo');
+        expect(devolve!.cypher).toContain('MERGE (doc)-[r:DEVOLVE]->(alvo)');
+        expect(devolve!.cypher).toContain('r.chaveRefNF = $alvo');
+        expect(devolve!.params.alvo).toBe('35200114200166000187550010000000071234567890');
     });
 
     it('não grava DEVOLVE quando a NF não é devolução', async () => {

@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import type { Driver } from 'neo4j-driver';
-import { parseNFe, validateNFe, type RawDataNode } from '@notagrafo/core';
+import { lerDocumento, parseNFe, validateNFe, type RawDataNode } from '@notagrafo/core';
 import { mergeInvoice, type InvoiceToPersist } from '@notagrafo/graph';
 import type { XmlStorage } from '../storage/xml.storage.js';
 
@@ -49,11 +49,14 @@ export async function processNFe(
 
     // 2. Parse
     const parsed = parseNFe(xml, new Date());
+    // Modelo comum (o mesmo de CT-e, MDF-e e NFS-e), com as ligações da nota
+    const documento = lerDocumento(xml);
 
     // 3. Monta o RawData
     const raw: RawDataNode = {
         xmlGzip: gzipSync(Buffer.from(xml)),
         jsonCompleto: JSON.stringify(parsed),
+        documentoJson: JSON.stringify(documento),
         checksum: createHash('sha256').update(xml).digest('hex'),
         tamanhoBytes: Buffer.byteLength(xml),
         versaoSchema: validation.versao,
@@ -61,7 +64,7 @@ export async function processNFe(
     await report(50);
 
     // 4. Grava no grafo (idempotente por chaveAcesso)
-    const payload: InvoiceToPersist = { ...parsed, raw };
+    const payload: InvoiceToPersist = { ...parsed, raw, documento };
     await mergeInvoice(deps.driver, payload);
     await report(75);
 
