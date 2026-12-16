@@ -255,7 +255,7 @@ export const ptBR = {
         subtitulo: 'Preferências de aparência, perfil e saúde do sistema',
         aparencia: 'Aparência', tema: 'Tema', temaClaro: 'Claro', temaEscuro: 'Escuro', idioma: 'Idioma',
         perfil: 'Perfil', alterarSenha: 'Alterar senha', usuarios: 'Usuários', convidar: 'Convidar usuário',
-        armazenamento: 'Armazenamento', driver: 'Driver', sistema: 'Sistema', sobre: 'Sobre',
+        driver: 'Driver', sistema: 'Sistema',
         xsdVersions: 'Versões de XSD', servicos: 'Serviços', uptime: 'Uptime', verificarSaude: 'Verificar saúde',
     },
     header: {

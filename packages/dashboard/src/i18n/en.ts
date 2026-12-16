@@ -272,9 +272,9 @@ export const en = {
     },
     config: {
         subtitulo: 'Appearance, profile and system health preferences',
-        aparencia: 'Appearance', tema: 'Theme', temaClaro: 'Light', temaEscuro: 'Dark', idioma: 'Language', sobre: 'About',
+        aparencia: 'Appearance', tema: 'Theme', temaClaro: 'Light', temaEscuro: 'Dark', idioma: 'Language',
         perfil: 'Profile', alterarSenha: 'Change password', usuarios: 'Users', convidar: 'Invite user',
-        armazenamento: 'Storage', driver: 'Driver', sistema: 'System',
+        driver: 'Driver', sistema: 'System',
         xsdVersions: 'XSD versions', servicos: 'Services', uptime: 'Uptime', verificarSaude: 'Check health',
     },
     header: {

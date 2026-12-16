@@ -11,6 +11,12 @@ describe('gerar-llms', () => {
         expect(resumirMarkdown(html, 'r.md')).toEqual({ titulo: 'notagrafo', descricao: 'Analisa NF-e.' });
     });
 
+    it('junta as linhas do parágrafo, mantém endereços e nomes com sublinhado, pula listas', () => {
+        const md = '# Demo\n\n- item de lista\n1. passo\n\nA demo em <https://x.dev/a/> usa VITE_MODO e\ncontinua aqui. Fim.\n';
+        expect(resumirMarkdown(md, 'r.md').descricao).toBe('A demo em https://x.dev/a/ usa VITE_MODO e continua aqui.');
+        expect(resumirMarkdown('# T\n\nTexto _em itálico_ aqui.\n', 'r.md').descricao).toBe('Texto em itálico aqui.');
+    });
+
     it('monta o índice com links para o site e o arquivo completo', () => {
         const docs = [
             { caminho: 'README.md', titulo: 'notagrafo', descricao: 'Lê documentos.', texto: '# notagrafo\n' },

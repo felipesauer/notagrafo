@@ -43,14 +43,21 @@ export function resumirMarkdown(texto, reserva) {
         linhas.find((l) => /^#\s+/.test(l))?.replace(/^#\s+/, '').trim() ||
         (h1Html && semHtml(h1Html).replace(/\s+/g, ' ').trim()) ||
         reserva;
+    // A descrição é o primeiro parágrafo de texto corrido (linhas juntas até a
+    // linha em branco), pulando títulos, listas, tabelas, citações e selos.
+    const paragrafos = linhas.join('\n').split(/\n\s*\n/);
     let descricao = '';
-    for (const l of linhas) {
-        const t = semHtml(l).trim();
-        if (!t || /^(#|!\[|\||>|-{3,}|\[!\[)/.test(t) || /^<h1/i.test(l.trim())) continue;
-        descricao = t
+    for (const p of paragrafos) {
+        const primeira = p.trim().split('\n')[0] ?? '';
+        if (/^(#|!\[|\||>|-{3,}|[-*+]\s|\d+\.\s|\[!\[)/.test(primeira) || /^<h1/i.test(primeira)) continue;
+        descricao = p
+            .replace(/<h1[^>]*>[\s\S]*?<\/h1>/gi, '')
+            .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
+            .replace(/<[^>]+>/g, '')
             .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
             .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-            .replace(/[*_`]/g, '')
+            .replace(/[*`]/g, '')
+            .replace(/(^|[\s(])_([^_\s][^_]*?)_(?=[\s.,;:!?)]|$)/g, '$1$2')
             .replace(/\s+/g, ' ')
             .trim();
         if (descricao) break;
