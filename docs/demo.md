@@ -43,6 +43,12 @@ pnpm --filter @notagrafo/dashboard exec vite preview --port 4173
 | NFC-e 20417 | uma venda ao consumidor, sem ligações |
 | NFS-e 123 | um serviço, sem ligações |
 
+### Imagens do repositório
+
+As capturas do README e do [Painel](painel.md) ficam em `assets/telas/`, e a imagem de prévia do
+repositório (social preview, 1280x640) em `assets/social-preview.png`. Todas são da demo com os
+exemplos carregados, no tema escuro. A prévia é enviada à mão em Settings > General > Social preview.
+
 ## llms.txt
 
 O site publica dois arquivos no formato proposto em [llmstxt.org](https://llmstxt.org/), para que

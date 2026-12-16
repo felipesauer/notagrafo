@@ -25,6 +25,8 @@ e mostra tudo num painel onde você segue a cadeia de um documento até o fim.
 <a href="docs/api.md">API</a>
 </p>
 
+<img src="assets/telas/documento.png" alt="Detalhe da NF-e 1042 com a cadeia de documentos: o CT-e que a transporta, o MDF-e da viagem e a NF-e de devolução" width="900" />
+
 </div>
 
 ---
@@ -40,6 +42,17 @@ não tem servidor, não pede login e guarda os documentos no `localStorage`.
 4. Envie os seus próprios XMLs por **Importar XML**. Nada sai do seu computador.
 
 Os dados ficam só naquele navegador, e **Limpar dados** apaga tudo.
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/telas/inicio.png" alt="Início com os números, a cadeia em destaque e os documentos por tipo" /></td>
+    <td width="50%"><img src="assets/telas/ligacoes.png" alt="Tela de Ligações com o grafo dos sete documentos de exemplo" /></td>
+  </tr>
+  <tr>
+    <td align="center">Início</td>
+    <td align="center">Ligações</td>
+  </tr>
+</table>
 
 ## Documentos suportados
 

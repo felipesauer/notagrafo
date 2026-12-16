@@ -21,6 +21,8 @@ sabem de onde vêm os dados.
 
 ### Início (painel local)
 
+![Início com os números, a cadeia em destaque e os documentos por tipo](../assets/telas/inicio.png)
+
 - Quatro números no topo: documentos importados, valor em notas (NF-e, NFC-e e NFS-e), ligações e
   documentos pendentes. O frete do CT-e e a carga do MDF-e ficam fora da soma, porque repetiriam o
   valor das notas que eles levam. As devoluções entram na soma como qualquer nota.
@@ -40,6 +42,8 @@ sabem de onde vêm os dados.
 
 ### Detalhe do documento
 
+![Detalhe da NF-e 1042 com a cadeia de documentos](../assets/telas/documento.png)
+
 - Cabeçalho com tipo, número, série, chave (com botão para copiar) e o valor principal com o nome
   certo para o tipo: valor da nota, do frete, da carga ou do serviço.
 - **Cadeia de documentos:** o grafo de tudo o que está ligado a ele, com o documento atual em destaque,
@@ -53,6 +57,8 @@ sabem de onde vêm os dados.
   importado.
 
 ### Ligações
+
+![Tela de Ligações com o grafo dos documentos de exemplo](../assets/telas/ligacoes.png)
 
 - O grafo de todos os documentos e ligações, com um filtro por tipo de documento.
 - Clicar num documento abre um painel lateral com o resumo dele e o link para o detalhe. O documento
