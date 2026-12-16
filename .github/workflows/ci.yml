@@ -110,11 +110,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @notagrafo/dashboard exec playwright install --with-deps chromium
       - run: pnpm --filter @notagrafo/core build
+      # Mesmo build da demo do GitHub Pages, servido em /notagrafo/.
       - run: pnpm --filter @notagrafo/dashboard build
         env:
           VITE_MODO: local
+          VITE_BASE: /notagrafo/
+      - run: node scripts/gerar-llms.mjs packages/dashboard/dist http://localhost:4173/notagrafo/
       - run: pnpm test:e2e:local
         env:
+          VITE_BASE: /notagrafo/
           CAPTURAS_NO_LOG: "1"
       # Temporário: imprime as capturas em base64 para revisão visual pelo log.
       - name: Capturas no log

@@ -4,6 +4,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
+    // VITE_BASE: caminho onde o painel é servido. A demo do GitHub Pages fica em
+    // /notagrafo/; o painel normal (nginx, dev) continua na raiz.
+    base: process.env.VITE_BASE ?? '/',
     plugins: [react(), tailwindcss()],
     resolve: {
         // Alias usado pelos componentes gerados do shadcn/ui (espelha tsconfig paths).

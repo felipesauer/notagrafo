@@ -24,7 +24,7 @@ function clearToken(): void {
 
 /** Redireciona para /login (sobrescritível em testes). */
 let onUnauthorized = (): void => {
-    if (typeof window !== 'undefined') window.location.assign('/login');
+    if (typeof window !== 'undefined') window.location.assign(`${import.meta.env.BASE_URL}login`);
 };
 export function setOnUnauthorized(fn: () => void): void {
     onUnauthorized = fn;

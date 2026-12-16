@@ -44,7 +44,7 @@ export default defineConfig({
             },
         },
         // Unit e integration rodam separados para evitar timeout de Testcontainers
-        include: ['packages/*/src/**/*.test.ts'],
+        include: ['packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],
         exclude: ['**/node_modules/**', '**/dist/**', '**/*.integration.test.ts'],
     },
 });
