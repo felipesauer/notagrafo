@@ -4,6 +4,7 @@ import { fakeNode, fakeRecord, makeFakeDriver } from '../__test-helpers__/fake-d
 import {
     getCadeiaDocumento,
     getDocumento,
+    getGrafoDocumentos,
     listDocumentos,
     resumoDoNo,
     resumoDocumentos,
@@ -157,6 +158,38 @@ describe('getCadeiaDocumento (unit)', () => {
         const fake = makeFakeDriver(() => []);
         await getCadeiaDocumento(fake.driver, CTE, prof);
         expect(fake.runs[0]!.cypher).toContain(esperado);
+    });
+});
+
+describe('getGrafoDocumentos (unit)', () => {
+    it('vazio quando não há registro', async () => {
+        expect(await getGrafoDocumentos(makeFakeDriver(() => []).driver)).toEqual({ nos: [], arestas: [] });
+    });
+
+    it('devolve nós e arestas, ignora relações desconhecidas e limita o tamanho', async () => {
+        const fake = makeFakeDriver(() => [
+            fakeRecord({
+                nos: [{ doc: docCte, emit: empresa('1') }, { doc: fakeNode({ chave: NFE, pendente: true }), emit: null }],
+                arestas: [
+                    { origem: CTE, destino: NFE, tipo: 'TRANSPORTA' },
+                    { origem: CTE, destino: NFE, tipo: 'OUTRA' },
+                ],
+            }),
+        ]);
+        const g = await getGrafoDocumentos(fake.driver, 5000);
+        expect(g.nos.map((n) => [n.chave, n.pendente])).toEqual([[CTE, false], [NFE, true]]);
+        expect(g.arestas).toEqual([{ origem: CTE, destino: NFE, tipo: 'transporta' }]);
+        expect((fake.runs[0]!.params as { limite: { toNumber(): number } }).limite.toNumber()).toBe(1000);
+    });
+
+    it.each([
+        [0, 1],
+        [undefined, 300],
+        [42.7, 42],
+    ])('limite %s vira %s', async (lim, esperado) => {
+        const fake = makeFakeDriver(() => []);
+        await getGrafoDocumentos(fake.driver, lim);
+        expect((fake.runs[0]!.params as { limite: { toNumber(): number } }).limite.toNumber()).toBe(esperado);
     });
 });
 

@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import {
     cadeiaResumida,
     consultarDocumentos,
+    dataEmUtc,
     detalharDocumento,
+    grafoResumido,
     lerDocumento,
     montarGrafo,
     resumirDocumentos,
@@ -197,5 +199,71 @@ describe('resumirDocumentos', () => {
         const r = resumirDocumentos([ler('cte-3-transporte.xml')]);
         expect(r.porTipo.cte).toBe(1);
         expect(r.pendentes).toBe(2);
+    });
+});
+
+describe('grafoResumido', () => {
+    it('traz todos os documentos e ligações quando cabem no limite', () => {
+        const g = grafoResumido(todos());
+        expect(g.nos).toHaveLength(7);
+        expect(g.arestas).toHaveLength(4);
+    });
+
+    it('pega os mais recentes e completa com os documentos ligados a eles', () => {
+        const docs = todos();
+        // os 4 mais recentes: nfse, nfce, nfe1088 e mdfe; a 1088 puxa a 1042 e o MDF-e puxa o CT-e
+        const g = grafoResumido(docs, 4);
+        expect(g.nos.map((n) => n.chave).sort()).toEqual([K.nfse, K.nfce, K.nfe1088, K.mdfe, K.nfe1042, K.cte].sort());
+        expect(g.arestas).toEqual(
+            expect.arrayContaining([
+                { origem: K.mdfe, destino: K.cte, tipo: 'manifesta' },
+                { origem: K.nfe1088, destino: K.nfe1042, tipo: 'devolve' },
+                { origem: K.cte, destino: K.nfe1042, tipo: 'transporta' },
+            ]),
+        );
+        expect(g.arestas).toHaveLength(3);
+    });
+
+    it('inclui as chaves pendentes citadas e limita entre 1 e 1000', () => {
+        const g = grafoResumido([ler('mdfe-51-viagem.xml')], 0);
+        expect(g.nos.map((n) => [n.chave, n.pendente])).toEqual([
+            [K.mdfe, false],
+            [K.cte, true],
+        ]);
+        expect(grafoResumido(todos(), 5000).nos).toHaveLength(7);
+    });
+
+    it('desempata pela chave quando a data é igual', () => {
+        const a = ler('nfe-1042-venda.xml');
+        const b = { ...a, chave: `${a.chave.slice(0, -1)}9` };
+        expect(grafoResumido([a, b], 1).nos.map((n) => n.chave)).toEqual([b.chave]);
+        expect(grafoResumido([b, a], 1).nos.map((n) => n.chave)).toEqual([b.chave]);
+    });
+});
+
+describe('dataEmUtc', () => {
+    it('converte a data com fuso para UTC', () => {
+        expect(dataEmUtc('2026-12-01T08:15:00-04:00')).toBe('2026-12-01T12:15:00.000Z');
+        expect(dataEmUtc('2026-12-01T12:15:00.000Z')).toBe('2026-12-01T12:15:00.000Z');
+    });
+
+    it('devolve como veio o que não é data', () => {
+        expect(dataEmUtc('ontem')).toBe('ontem');
+    });
+});
+
+describe('ordem por data com fusos diferentes', () => {
+    it('compara o momento, não o texto', () => {
+        const a = ler('nfe-1042-venda.xml'); // 2026-12-01T08:15:00-04:00 = 12:15 UTC
+        const b = { ...a, chave: `${a.chave.slice(0, -1)}9`, dataEmissao: '2026-12-01T11:00:00-03:00' }; // 14:00 UTC
+        const c = { ...a, chave: `${a.chave.slice(0, -1)}8`, dataEmissao: '2026-12-01T13:00:00.000Z' };
+        expect(consultarDocumentos([a, b, c]).itens.map((i) => i.chave)).toEqual([b.chave, c.chave, a.chave]);
+        expect(grafoResumido([a, b, c], 1).nos.map((n) => n.chave)).toEqual([b.chave]);
+    });
+
+    it('data inválida vai para o fim, como pendente', () => {
+        const a = ler('nfe-1042-venda.xml');
+        const b = { ...a, chave: `${a.chave.slice(0, -1)}9`, dataEmissao: 'sem data' };
+        expect(consultarDocumentos([b, a]).itens.map((i) => i.chave)).toEqual([a.chave, b.chave]);
     });
 });

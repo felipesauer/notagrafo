@@ -9,7 +9,13 @@ import { lerDocumento, parseNFe, type RawDataNode } from '@notagrafo/core';
 import { runMigrations } from './migrations.js';
 import { mergeInvoice } from './nf.repository.js';
 import { mergeDocumento } from './documento.repository.js';
-import { getCadeiaDocumento, getDocumento, listDocumentos, resumoDocumentos } from './queries/documento.queries.js';
+import {
+    getCadeiaDocumento,
+    getDocumento,
+    getGrafoDocumentos,
+    listDocumentos,
+    resumoDocumentos,
+} from './queries/documento.queries.js';
 import { getInvoice } from './queries/nf.queries.js';
 
 const DOCS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'core', 'src', '__fixtures__', 'documentos');
@@ -153,6 +159,28 @@ describe('documentos e ligações no grafo (integration, Neo4j real)', () => {
         const sozinha = await getCadeiaDocumento(driver, K.nfse);
         expect(sozinha).toEqual({ nos: [expect.objectContaining({ chave: K.nfse })], arestas: [] });
         expect(await getCadeiaDocumento(driver, '0'.repeat(44))).toBeNull();
+    });
+
+    it('o grafo do explorador pega os mais recentes e completa com os ligados', async () => {
+        for (const f of TODOS) await importar(f);
+        const tudo = await getGrafoDocumentos(driver);
+        expect(tudo.nos).toHaveLength(7);
+        expect(tudo.arestas).toHaveLength(4);
+
+        // os 4 mais recentes: NFS-e, NFC-e, NF-e 1088 e MDF-e; a 1088 puxa a 1042 e o MDF-e puxa o CT-e
+        const recorte = await getGrafoDocumentos(driver, 4);
+        expect(recorte.nos.map((n) => n.chave).sort()).toEqual(
+            [K.nfse, K.nfce, K.nfe1088, K.mdfe, K.nfe1042, K.cte].sort(),
+        );
+        expect(recorte.arestas).toHaveLength(3);
+        expect(recorte.nos.find((n) => n.chave === K.cte)?.emitente?.cnpj).toBe('23456789000195');
+    });
+
+    it('o grafo do explorador inclui a chave pendente citada', async () => {
+        await importar('mdfe-51-viagem.xml');
+        const g = await getGrafoDocumentos(driver);
+        expect(g.nos.map((n) => [n.chave, n.pendente]).sort()).toEqual([[K.cte, true], [K.mdfe, false]].sort());
+        expect(g.arestas).toEqual([{ origem: K.mdfe, destino: K.cte, tipo: 'manifesta' }]);
     });
 
     it('reimportar não duplica arestas nem eventos', async () => {

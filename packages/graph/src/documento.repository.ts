@@ -1,5 +1,6 @@
 import type { Driver, ManagedTransaction } from 'neo4j-driver';
 import {
+    dataEmUtc,
     tipoPelaChave,
     type DocumentoFiscal,
     type Ligacao,
@@ -62,7 +63,8 @@ export function propriedadesDoDocumento(doc: DocumentoFiscal): Record<string, Es
         tipoDocumento: doc.tipo,
         numero: doc.numero,
         serie: doc.serie,
-        dataEmissao: doc.dataEmissao,
+        // Em UTC, como a NF-e (nf.repository), para a ordenação por data funcionar entre tipos.
+        dataEmissao: dataEmUtc(doc.dataEmissao),
         valorTotal: doc.valorTotal,
     };
     switch (doc.tipo) {
