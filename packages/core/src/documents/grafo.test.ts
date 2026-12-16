@@ -7,6 +7,7 @@ import { cadeiaDoDocumento, lerDocumento, ligacoesDoDocumento, montarGrafo, type
 const PASTA = join(dirname(fileURLToPath(import.meta.url)), '..', '__fixtures__', 'documentos');
 const todos = (): DocumentoFiscal[] =>
     readdirSync(PASTA)
+        .filter((f) => f.endsWith('.xml'))
         .sort()
         .map((f) => lerDocumento(readFileSync(join(PASTA, f), 'utf8')));
 

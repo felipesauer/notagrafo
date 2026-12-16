@@ -1,18 +1,26 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { S3Client, CreateBucketCommand } from '@aws-sdk/client-s3';
-import { MinioContainer, type StartedMinioContainer } from '@testcontainers/minio';
+import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
 import { S3XmlStorage } from './s3.storage.js';
 
-let container: StartedMinioContainer;
+// A imagem minio/minio saiu do Docker Hub, então o teste usa o S3Mock da Adobe,
+// um servidor compatível com S3 que aceita qualquer credencial.
+const S3MOCK_IMAGE = 'adobe/s3mock:5.2.3';
+const S3MOCK_PORT = 9090;
+
+let container: StartedTestContainer;
 let storage: S3XmlStorage;
 
 const BUCKET = 'notagrafo';
 const CHAVE = '35200114200166000187550010000000071234567890';
 
 beforeAll(async () => {
-    container = await new MinioContainer('minio/minio:latest').start();
-    const endpoint = container.getConnectionUrl();
-    const creds = { accessKeyId: container.getUsername(), secretAccessKey: container.getPassword() };
+    container = await new GenericContainer(S3MOCK_IMAGE)
+        .withExposedPorts(S3MOCK_PORT)
+        .withWaitStrategy(Wait.forHttp('/', S3MOCK_PORT).forStatusCodeMatching((code) => code < 500))
+        .start();
+    const endpoint = `http://${container.getHost()}:${container.getMappedPort(S3MOCK_PORT)}`;
+    const creds = { accessKeyId: 'teste', secretAccessKey: 'teste' };
 
     // cria o bucket antes de usar
     const client = new S3Client({
@@ -37,9 +45,9 @@ afterAll(async () => {
     await container?.stop();
 });
 
-describe('S3XmlStorage (MinIO real)', () => {
+describe('S3XmlStorage (servidor S3 real)', () => {
     it('salva e recupera o XML', async () => {
-        const xml = '<NFe>conteudo minio</NFe>';
+        const xml = '<NFe>conteudo s3</NFe>';
         const ref = await storage.save(CHAVE, xml);
         expect(ref).toBe(`s3://${BUCKET}/${CHAVE}.xml`);
 

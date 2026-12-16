@@ -8,9 +8,6 @@ importers:
 
   .:
     devDependencies:
-      '@testcontainers/minio':
-        specifier: ^12.0.3
-        version: 12.0.3
       '@testcontainers/neo4j':
         specifier: ^12.0.3
         version: 12.0.3
@@ -2117,9 +2114,6 @@ packages:
 
   '@tanstack/store@0.9.3':
     resolution: {integrity: sha512-8reSzl/qGWGGVKhBoxXPMWzATSbZLZFWhwBAFO9NAyp0TxzfBP0mIrGb8CP8KrQTmvzXlR/vFPPUrHTLBGyFyw==}
-
-  '@testcontainers/minio@12.0.3':
-    resolution: {integrity: sha512-hivBMZfgpMXsGd7BZXBhH83z1CzVmhiUm+42YELcDk83i7fUWlEhHWnYMXMMdXf3i/AAouCLtGo5aQ3GdZHUxQ==}
 
   '@testcontainers/neo4j@12.0.3':
     resolution: {integrity: sha512-MewiwZ+PfIum/UHaDC2UBjff/7KbsT/yqpUdvVwX3FifF+3n5NbAjtke+isl+oYKafl3DA7OONw2A8Sfeb3bkA==}
@@ -6893,15 +6887,6 @@ snapshots:
       seroval-plugins: 1.5.4(seroval@1.5.4)
 
   '@tanstack/store@0.9.3': {}
-
-  '@testcontainers/minio@12.0.3':
-    dependencies:
-      testcontainers: 12.0.3
-    transitivePeerDependencies:
-      - bare-abort-controller
-      - bare-buffer
-      - react-native-b4a
-      - supports-color
 
   '@testcontainers/neo4j@12.0.3':
     dependencies:
