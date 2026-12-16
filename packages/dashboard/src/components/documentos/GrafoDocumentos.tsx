@@ -9,8 +9,10 @@ import {
     Position,
     ReactFlow,
     ReactFlowProvider,
-    useNodesInitialized,
+    getNodesBounds,
+    getViewportForBounds,
     useReactFlow,
+    useStore,
     type Edge,
     type EdgeProps,
     type FitViewOptions,
@@ -176,16 +178,23 @@ const ENQUADRAR: FitViewOptions = { padding: 0.2, maxZoom: 1.2 };
 
 /** Reenquadra o grafo quando o foco muda, deixando livre a faixa do painel. */
 function Reenquadrar({ foco, painel }: { foco?: string; painel: number }): null {
-    const { fitView } = useReactFlow();
-    const iniciado = useNodesInitialized();
+    const { getNodes, setViewport } = useReactFlow();
+    const largura = useStore((s) => s.width);
+    const altura = useStore((s) => s.height);
     const mexeu = useRef(false);
     useEffect(() => {
-        if (!iniciado || (!foco && !mexeu.current)) return;
+        if (!foco && !mexeu.current) return;
         mexeu.current = true;
-        const lado: FitViewOptions['padding'] = foco ? { top: '40px', bottom: '40px', left: '40px', right: `${painel + 32}px` } : 0.2;
         // espera o React Flow aplicar os nós novos antes de enquadrar
-        const espera = setTimeout(() => void fitView({ padding: lado, maxZoom: 1.2, duration: 300 }), 60);
+        const espera = setTimeout(() => {
+            const nos = getNodes();
+            if (nos.length === 0 || largura === 0 || altura === 0) return;
+            // com foco, o grafo cabe só na faixa à esquerda do painel
+            const livre = foco ? Math.max(largura - painel - 32, largura * 0.4) : largura;
+            const vista = getViewportForBounds(getNodesBounds(nos), livre, altura, 0.2, 1.2, foco ? 0.1 : 0.2);
+            void setViewport(vista, { duration: 300 });
+        }, 60);
         return () => clearTimeout(espera);
-    }, [iniciado, foco, painel, fitView]);
+    }, [foco, painel, largura, altura, getNodes, setViewport]);
     return null;
 }

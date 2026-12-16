@@ -154,11 +154,9 @@ test.describe('painel local (demo do GitHub Pages)', () => {
         page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
 
         await page.goto('documents');
-        const arquivos = readdirSync(PASTA_EXEMPLOS).map((f) => ({
-            name: f,
-            mimeType: 'text/xml',
-            buffer: readFileSync(join(PASTA_EXEMPLOS, f)),
-        }));
+        const arquivos = readdirSync(PASTA_EXEMPLOS)
+            .filter((f) => f.endsWith('.xml'))
+            .map((f) => ({ name: f, mimeType: 'text/xml', buffer: readFileSync(join(PASTA_EXEMPLOS, f)) }));
         await page
             .locator('input[type=file]')
             .first()
