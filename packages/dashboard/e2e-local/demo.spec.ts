@@ -6,7 +6,7 @@ async function capturar(page: Page, info: TestInfo, nome: string): Promise<void>
     // O conteúdo rola dentro do <main>, então a captura de página inteira não o
     // pega. Estica a janela até a altura do conteúdo antes de capturar.
     const tamanho = page.viewportSize();
-    const altura = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main, body')].map((e) => e.scrollHeight)));
+    const altura = await page.evaluate(() => Math.max(...[...document.querySelectorAll('*')].map((e) => e.scrollHeight)));
     if (tamanho && altura > tamanho.height) {
         await page.setViewportSize({ width: tamanho.width, height: Math.min(altura, 4000) });
         await page.waitForTimeout(300);
