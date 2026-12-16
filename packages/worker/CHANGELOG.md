@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/felipesauer/notagrafo/compare/worker-v0.2.0...worker-v0.3.0) (2026-12-16)
+
+
+### Features
+
+* **core:** ler NF-e, NFC-e, CT-e, MDF-e e NFS-e com ligações entre eles ([#108](https://github.com/felipesauer/notagrafo/issues/108)) ([608ec36](https://github.com/felipesauer/notagrafo/commit/608ec3683b11e5720dbd552412274d4ec3c79c3e))
+* gravar CT-e, MDF-e, NFS-e e as ligações entre documentos no grafo, no worker e na API ([#113](https://github.com/felipesauer/notagrafo/issues/113)) ([a1c2222](https://github.com/felipesauer/notagrafo/commit/a1c2222f2d94494077bf28056c815e412eb6397b))
+* **worker:** seed com CT-e e MDF-e e auditoria final ([#118](https://github.com/felipesauer/notagrafo/issues/118)) ([31f7da4](https://github.com/felipesauer/notagrafo/commit/31f7da4c9d21ef70d303dfed1157e4a2b6eaf5a0))
+
 ## [0.2.0](https://github.com/felipesauer/notagrafo/compare/worker-v0.1.0...worker-v0.2.0) (2026-07-10)
 
 
