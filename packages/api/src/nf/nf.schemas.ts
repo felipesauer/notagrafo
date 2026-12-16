@@ -41,6 +41,16 @@ export const nfUploadResponse = {
         jobId: { type: 'string' },
         status: { type: 'string' },
         arquivos: { type: 'integer' },
+        porTipo: {
+            type: 'object',
+            properties: {
+                nfe: { type: 'integer' },
+                nfce: { type: 'integer' },
+                cte: { type: 'integer' },
+                mdfe: { type: 'integer' },
+                nfse: { type: 'integer' },
+            },
+        },
         mensagem: { type: 'string' },
     },
 } as const;

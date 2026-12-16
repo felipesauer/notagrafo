@@ -6,6 +6,7 @@ export * from './storage/factory.js';
 export * from './queue/config.js';
 export * from './queue/nf.queue.js';
 export * from './jobs/process-nfe.job.js';
+export * from './jobs/process-documento.job.js';
 export * from './metrics/queue.metrics.js';
 export * from './worker.js';
 export * from './seed/generator.js';

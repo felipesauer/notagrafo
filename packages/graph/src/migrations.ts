@@ -11,6 +11,8 @@ export const MIGRATIONS: readonly string[] = [
     'CREATE CONSTRAINT produto_idUnico_unique IF NOT EXISTS FOR (p:Produto) REQUIRE p.idUnico IS UNIQUE',
     'CREATE CONSTRAINT cfop_codigo_unique IF NOT EXISTS FOR (c:CFOP) REQUIRE c.codigo IS UNIQUE',
     'CREATE CONSTRAINT ncm_codigo_unique IF NOT EXISTS FOR (n:NCM) REQUIRE n.codigo IS UNIQUE',
+    // Documentos (NF-e, NFC-e, CT-e, MDF-e, NFS-e): identidade comum pela chave de acesso.
+    'CREATE CONSTRAINT documento_chave_unique IF NOT EXISTS FOR (d:Documento) REQUIRE d.chave IS UNIQUE',
     // Alertas (EPIC-27): id único por alerta; fingerprint identifica o mesmo
     // alerta lógico entre reavaliações (upsert, sem duplicar).
     'CREATE CONSTRAINT alert_id_unique IF NOT EXISTS FOR (a:Alert) REQUIRE a.id IS UNIQUE',
@@ -35,10 +37,30 @@ export const MIGRATIONS: readonly string[] = [
     // Alertas: filtrar por lido/não-lido (badge) e ordenar por data.
     'CREATE INDEX alert_read IF NOT EXISTS FOR (a:Alert) ON (a.read)',
     'CREATE INDEX alert_createdAt IF NOT EXISTS FOR (a:Alert) ON (a.createdAt)',
+    // Documentos: filtro por tipo e ordenação por data na listagem; busca por chave e número.
+    'CREATE INDEX documento_tipo IF NOT EXISTS FOR (d:Documento) ON (d.tipoDocumento)',
+    'CREATE INDEX documento_dataEmissao IF NOT EXISTS FOR (d:Documento) ON (d.dataEmissao)',
+    'CREATE FULLTEXT INDEX documento_search IF NOT EXISTS FOR (d:Documento) ON EACH [d.chave, d.numero]',
 ];
 
 /**
- * Aplica todas as constraints e índices no boot da API e do worker.
+ * Ajustes de dados, rodados depois de MIGRATIONS. Cada um só toca o que ainda
+ * não foi ajustado, então rodar de novo não muda nada.
+ */
+export const DATA_MIGRATIONS: readonly string[] = [
+    // NF-e gravadas antes do suporte a vários documentos passam a ser também
+    // :Documento (chave = chaveAcesso). Os stubs de DEVOLVE (sem status) viram
+    // documentos pendentes.
+    `MATCH (n:NotaFiscal) WHERE n.chave IS NULL AND n.chaveAcesso IS NOT NULL
+     SET n:Documento,
+         n.chave = n.chaveAcesso,
+         n.tipoDocumento = coalesce(n.tipoDocumento, CASE substring(n.chaveAcesso, 20, 2) WHEN '65' THEN 'nfce' ELSE 'nfe' END),
+         n.pendente = CASE WHEN n.status IS NULL THEN true ELSE null END`,
+];
+
+/**
+ * Aplica todas as constraints e índices, e depois os ajustes de dados, no boot
+ * da API e do worker.
  * Idempotente: rodar múltiplas vezes não gera erro.
  *
  * Faz retry com backoff: no boot (API/worker/seed) o Neo4j pode ainda não aceitar
@@ -55,7 +77,7 @@ export async function runMigrations(
     for (let attempt = 1; attempt <= attempts; attempt++) {
         const session = driver.session();
         try {
-            for (const stmt of MIGRATIONS) {
+            for (const stmt of [...MIGRATIONS, ...DATA_MIGRATIONS]) {
                 await session.run(stmt);
             }
             return; // sucesso

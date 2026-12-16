@@ -8,11 +8,12 @@ import { RedisContainer, type StartedRedisContainer } from '@testcontainers/redi
 import neo4j, { type Driver } from 'neo4j-driver';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
-import { runMigrations, getInvoice } from '@notagrafo/graph';
+import { runMigrations, getInvoice, getDocumento } from '@notagrafo/graph';
 import { processNFe, type ProcessNFeJobData } from './process-nfe.job.js';
+import { processDocumento } from './process-documento.job.js';
 import { LocalXmlStorage } from '../storage/local.storage.js';
 import { NF_QUEUE } from '../queue/config.js';
-import { createNFQueue, enqueueNFe, NotaFiscalDuplicadaError } from '../queue/nf.queue.js';
+import { createNFQueue, enqueueDocumento, enqueueNFe, DocumentoDuplicadoError, NotaFiscalDuplicadaError } from '../queue/nf.queue.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'core', 'src', '__fixtures__');
 const CHAVE = '35200114200166000187550010000000071234567890';
@@ -117,4 +118,42 @@ describe('Worker BullMQ (fluxo real com retry/DLQ)', () => {
             await queue.close();
         }
     }, 30_000);
+});
+
+describe('processDocumento (CT-e, MDF-e e NF-e ligados, ponta a ponta)', () => {
+    const doc = (nome: string): string => readFileSync(join(FIXTURES, 'documentos', nome), 'utf8');
+    const CTE = '51261223456789000195570010000000031300000010';
+    const NFE = '51261212345678000195550010000010421104200015';
+
+    it('grava o CT-e, deixa a NF-e citada pendente e completa quando ela chega', async () => {
+        const res = await processDocumento({ xml: doc('cte-3-transporte.xml') }, { driver, storage });
+        expect(res).toMatchObject({ tipo: 'cte', chave: CTE });
+        expect((await storage.get(CTE)).toString('utf8')).toBe(doc('cte-3-transporte.xml'));
+
+        const pendente = await getDocumento(driver, NFE);
+        expect(pendente).toMatchObject({ pendente: true, tipo: 'nfe' });
+
+        await processDocumento({ xml: doc('nfe-1042-venda.xml') }, { driver, storage });
+        const nfe = await getDocumento(driver, NFE);
+        expect(nfe!.pendente).toBe(false);
+        expect(nfe!.ligacoes).toEqual([expect.objectContaining({ tipo: 'transporta', sentido: 'chegando' })]);
+        expect(await getInvoice(driver, NFE)).not.toBeNull();
+    });
+
+    it('enqueueDocumento recusa um CT-e já importado e aceita um só pendente', async () => {
+        const queue = createNFQueue(connection);
+        try {
+            await processDocumento({ xml: doc('mdfe-51-viagem.xml') }, { driver, storage });
+            // o MDF-e deixou o CT-e pendente: ainda dá para enfileirar
+            const r = await enqueueDocumento(queue, driver, doc('cte-3-transporte.xml'));
+            expect(r).toMatchObject({ chave: CTE, tipo: 'cte' });
+            await queue.remove(r.jobId);
+
+            await processDocumento({ xml: doc('cte-3-transporte.xml') }, { driver, storage });
+            await expect(enqueueDocumento(queue, driver, doc('cte-3-transporte.xml'))).rejects.toBeInstanceOf(DocumentoDuplicadoError);
+        } finally {
+            await queue.obliterate({ force: true });
+            await queue.close();
+        }
+    });
 });

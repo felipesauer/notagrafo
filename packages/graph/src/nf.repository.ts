@@ -10,7 +10,9 @@ import {
     type ContemEdge,
     type TotaisNF,
     type RawDataNode,
+    type DocumentoFiscal,
 } from '@notagrafo/core';
+import { gravarLigacoes } from './documento.repository.js';
 
 /** Um item da NF pronto para gravação: produto, classificação e a aresta CONTÉM. */
 export interface ItemToPersist {
@@ -31,6 +33,12 @@ export interface InvoiceToPersist {
     totais?: TotaisNF;
     /** Chaves de NFes referenciadas (ide/NFref/refNFe) — base da aresta DEVOLVE. */
     referencias?: string[];
+    /**
+     * A mesma nota no modelo comum de documentos (`lerDocumento`). Quando vem,
+     * define o tipo (NF-e ou NFC-e) e grava todas as ligações dela (devolução,
+     * complemento, referência a CT-e...) no lugar de `referencias`.
+     */
+    documento?: DocumentoFiscal;
 }
 
 /** Remove chaves com valor undefined/null (o Neo4j não aceita propriedade null). */
@@ -110,11 +118,16 @@ export async function mergeInvoice(driver: Driver, data: InvoiceToPersist): Prom
             }
 
             // 3. NF (MERGE — constraint garante unicidade). Totais achatados como total_*.
+            //    O MERGE é por :Documento {chave}, a identidade comum a todos os tipos:
+            //    assim um CT-e ou MDF-e que citou esta nota antes dela chegar já criou
+            //    o nó pendente, e aqui ele é completado em vez de duplicado.
+            const tipoDocumento = data.documento?.tipo ?? 'nfe';
             await tx.run(
-                `MERGE (nf:NotaFiscal {chaveAcesso: $chave})
-                 ON CREATE SET nf += $dados
-                 ON MATCH SET nf += $dados`,
-                { chave: nota.chaveAcesso, dados: serializeInvoice(nota, totais) },
+                `MERGE (nf:Documento {chave: $chave})
+                 SET nf:NotaFiscal:${tipoDocumento === 'nfce' ? 'NFCe' : 'NFe'}
+                 SET nf += $dados, nf.chaveAcesso = $chave, nf.tipoDocumento = $tipoDocumento
+                 REMOVE nf.pendente`,
+                { chave: nota.chaveAcesso, dados: serializeInvoice(nota, totais), tipoDocumento },
             );
 
             // 4. RawData — reconciliado pela NF (MERGE da relação evita duplicar em reprocesso)
@@ -177,22 +190,18 @@ export async function mergeInvoice(driver: Driver, data: InvoiceToPersist): Prom
                 { chave: nota.chaveAcesso },
             );
 
-            // 8. Notas referenciadas (ide/NFref/refNFe). Numa devolução (finalidade
-            //    'devolucao') a NF aponta para a(s) NF(s) de origem via DEVOLVE.
-            //    A NF-alvo é um MERGE: se ainda não foi importada, vira um stub
-            //    (só chaveAcesso) que é completado quando/ se chegar. MERGE da aresta
-            //    garante idempotência no reprocessamento.
-            if (nota.finalidade === 'devolucao' && referencias?.length) {
-                for (const chaveRef of referencias) {
-                    if (chaveRef === nota.chaveAcesso) continue; // evita auto-referência
-                    await tx.run(
-                        `MATCH (nf:NotaFiscal {chaveAcesso: $chave})
-                         MERGE (orig:NotaFiscal {chaveAcesso: $chaveRef})
-                         MERGE (nf)-[d:DEVOLVE]->(orig)
-                         SET d.chaveRefNF = $chaveRef`,
-                        { chave: nota.chaveAcesso, chaveRef },
-                    );
-                }
+            // 8. Ligações para outros documentos. Com o documento do modelo comum,
+            //    gravamos todas (devolve, complementa, referencia...). Sem ele, só a
+            //    devolução a partir de `referencias`, como antes. O documento citado é
+            //    um MERGE: se ainda não foi importado, vira um nó pendente.
+            if (data.documento) {
+                await gravarLigacoes(tx, nota.chaveAcesso, data.documento.ligacoes);
+            } else if (nota.finalidade === 'devolucao' && referencias?.length) {
+                await gravarLigacoes(
+                    tx,
+                    nota.chaveAcesso,
+                    referencias.map((chave) => ({ tipo: 'devolve' as const, chave })),
+                );
             }
         });
     } finally {

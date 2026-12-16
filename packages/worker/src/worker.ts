@@ -4,7 +4,8 @@ import type { Driver } from 'neo4j-driver';
 import { getDriver, runMigrations, closeDriver } from '@notagrafo/graph';
 import { NF_QUEUE, createRedisConnection, workerConfigFromEnv } from './queue/config.js';
 import { createDLQ, moveToDeadLetter, type DeadLetterJobData } from './queue/dlq.js';
-import { processNFe, type ProcessNFeJobData } from './jobs/process-nfe.job.js';
+import type { ProcessNFeJobData } from './jobs/process-nfe.job.js';
+import { processDocumento } from './jobs/process-documento.job.js';
 import { createXmlStorage } from './storage/factory.js';
 
 /** Chave Redis do heartbeat de liveness do worker (lida pelo healthcheck). */
@@ -39,7 +40,8 @@ export async function writeHeartbeat(connection: Redis): Promise<void> {
 
 /**
  * Boot do worker BullMQ: roda migrations do grafo e consome a fila de NFe
- * com a concorrência configurada. Cada job executa o pipeline processNFe.
+ * com a concorrência configurada. Cada job executa o pipeline processDocumento,
+ * que manda NF-e e NFC-e para processNFe e grava CT-e, MDF-e e NFS-e como Documento.
  */
 export async function startWorker(): Promise<WorkerHandle> {
     const config = workerConfigFromEnv();
@@ -52,7 +54,7 @@ export async function startWorker(): Promise<WorkerHandle> {
 
     const worker = new Worker<ProcessNFeJobData>(
         NF_QUEUE,
-        async (job) => processNFe(job.data, { driver, storage, onProgress: (pct) => job.updateProgress(pct) }),
+        async (job) => processDocumento(job.data, { driver, storage, onProgress: (pct) => job.updateProgress(pct) }),
         { connection, concurrency: config.concurrency },
     );
 

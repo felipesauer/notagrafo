@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { fastifyMultipart } from '@fastify/multipart';
 import type { Driver } from 'neo4j-driver';
 import type { Queue } from 'bullmq';
+import AdmZip from 'adm-zip';
 
 // Mocks do graph e worker (vi.hoisted: factories içados ao topo).
 const g = vi.hoisted(() => ({
@@ -13,9 +14,24 @@ const g = vi.hoisted(() => ({
     countInvoices: vi.fn(),
     activeFilters: vi.fn(() => [] as string[]),
     getInvoice: vi.fn(),
+    getDocumento: vi.fn(),
 }));
 const w = vi.hoisted(() => ({
     enqueueNFe: vi.fn(),
+    enqueueDocumento: vi.fn(),
+    DocumentoDuplicadoError: class extends Error {
+        chave: string;
+        tipo: string;
+        constructor(c: string, t: string) {
+            super(c);
+            this.chave = c;
+            this.tipo = t;
+        }
+    },
+    XmlMuitoGrandeError: class extends Error {
+        bytes = 1;
+        maxBytes = 0;
+    },
     NotaFiscalDuplicadaError: class extends Error {
         chaveAcesso: string;
         constructor(c: string) {
@@ -29,7 +45,7 @@ vi.mock('@notagrafo/worker', () => w);
 
 import { buildTestApi } from '../__test-helpers__/build-test-api.js';
 import { makeFakeDriver } from '../__test-helpers__/fake-driver.js';
-import { nfRoutes } from './nf.routes.js';
+import { nfRoutes, mensagemDoLote } from './nf.routes.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'core', 'src', '__fixtures__');
 const xml = readFileSync(join(FIXTURES, 'nfe-valida-v4.00.xml'), 'utf8');
@@ -41,6 +57,7 @@ beforeEach(() => {
     Object.values(g).forEach((f) => (f as { mockReset?: () => void }).mockReset?.());
     g.activeFilters.mockReturnValue([]);
     w.enqueueNFe.mockReset();
+    w.enqueueDocumento.mockReset();
 });
 
 function makeQueue(getJob: (id: string) => unknown): Queue {
@@ -275,5 +292,133 @@ describe('POST /nf/upload (unit)', () => {
         const res = await app.inject({ method: 'POST', url: '/nf/upload', payload: body, headers });
         expect(res.statusCode).toBe(409);
         expect(res.json().error).toBe('DUPLICATE_NF');
+    });
+});
+
+describe('POST /nf/upload com outros documentos (unit)', () => {
+    const DOCS = join(FIXTURES, 'documentos');
+    const doc = (nome: string) => readFileSync(join(DOCS, nome), 'utf8');
+    const CHAVE_CTE = '51261223456789000195570010000000031300000010';
+
+    async function buildWithMultipart(): Promise<FastifyInstance> {
+        const driver = makeFakeDriver(() => []).driver;
+        return buildTestApi(async (a) => {
+            await a.register(fastifyMultipart);
+            await nfRoutes(a, { driver, queue: makeQueue(() => null), storage: fakeStorage() });
+        });
+    }
+    function multipart(content: string | Buffer, filename = 'doc.xml', type = 'application/xml') {
+        const b = '----t';
+        const head = Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="file"; filename="${filename}"\r\nContent-Type: ${type}\r\n\r\n`);
+        const body = Buffer.concat([head, Buffer.isBuffer(content) ? content : Buffer.from(content), Buffer.from(`\r\n--${b}--\r\n`)]);
+        return { body, headers: { 'content-type': `multipart/form-data; boundary=${b}` } };
+    }
+    function zip(entradas: Record<string, string>) {
+        const z = new AdmZip();
+        for (const [nome, conteudo] of Object.entries(entradas)) z.addFile(nome, Buffer.from(conteudo, 'utf8'));
+        return multipart(z.toBuffer(), 'lote.zip', 'application/zip');
+    }
+    const enviar = async (m: { body: Buffer; headers: Record<string, string> }) =>
+        app.inject({ method: 'POST', url: '/nf/upload', payload: m.body, headers: m.headers });
+
+    it('202 para um CT-e novo, pelo caminho de documentos', async () => {
+        g.getDocumento.mockResolvedValue(null);
+        w.enqueueDocumento.mockResolvedValue({ jobId: CHAVE_CTE, chave: CHAVE_CTE, tipo: 'cte' });
+        app = await buildWithMultipart();
+        const res = await enviar(multipart(doc('cte-3-transporte.xml')));
+        expect(res.statusCode).toBe(202);
+        expect(res.json()).toMatchObject({ jobId: CHAVE_CTE, arquivos: 1, porTipo: { cte: 1 }, mensagem: 'CT-e enfileirado para processamento.' });
+        expect(w.enqueueNFe).not.toHaveBeenCalled();
+        expect(g.getInvoice).not.toHaveBeenCalled();
+    });
+
+    it('lote misto: NF-e vai por enqueueNFe e os outros por enqueueDocumento', async () => {
+        g.getDocumento.mockResolvedValue(null);
+        g.getInvoice.mockResolvedValue(null);
+        w.enqueueNFe.mockImplementation(async () => ({ jobId: 'nf', chaveAcesso: 'nf' }));
+        w.enqueueDocumento.mockImplementation(async () => ({ jobId: 'doc', chave: 'doc', tipo: 'cte' }));
+        app = await buildWithMultipart();
+        const res = await enviar(
+            zip({
+                'nfe.xml': doc('nfe-1042-venda.xml'),
+                'nfce.xml': doc('nfce-20417-consumidor.xml'),
+                'cte.xml': doc('cte-3-transporte.xml'),
+                'mdfe.xml': doc('mdfe-51-viagem.xml'),
+                'nfse.xml': doc('nfse-123-servico.xml'),
+            }),
+        );
+        expect(res.statusCode).toBe(202);
+        expect(res.json()).toMatchObject({ arquivos: 5, porTipo: { nfe: 1, nfce: 1, cte: 1, mdfe: 1, nfse: 1 }, mensagem: '5 documentos enfileirados para processamento.' });
+        expect(w.enqueueNFe).toHaveBeenCalledTimes(2);
+        expect(w.enqueueDocumento).toHaveBeenCalledTimes(3);
+    });
+
+    it('CT-e que só existe como pendente pode ser importado', async () => {
+        g.getDocumento.mockResolvedValue({ chave: CHAVE_CTE, pendente: true });
+        w.enqueueDocumento.mockResolvedValue({ jobId: CHAVE_CTE, chave: CHAVE_CTE, tipo: 'cte' });
+        app = await buildWithMultipart();
+        expect((await enviar(multipart(doc('cte-3-transporte.xml')))).statusCode).toBe(202);
+    });
+
+    it('409 DUPLICATE_DOCUMENT quando o CT-e já foi importado', async () => {
+        g.getDocumento.mockResolvedValue({ chave: CHAVE_CTE, pendente: false });
+        app = await buildWithMultipart();
+        const res = await enviar(multipart(doc('cte-3-transporte.xml')));
+        expect(res.statusCode).toBe(409);
+        expect(res.json().error).toBe('DUPLICATE_DOCUMENT');
+        expect(res.json().message).toContain('CT-e');
+        expect(w.enqueueDocumento).not.toHaveBeenCalled();
+    });
+
+    it('409 quando o mesmo documento aparece duas vezes no ZIP', async () => {
+        g.getDocumento.mockResolvedValue(null);
+        app = await buildWithMultipart();
+        const res = await enviar(zip({ 'a.xml': doc('mdfe-51-viagem.xml'), 'b.xml': doc('mdfe-51-viagem.xml') }));
+        expect(res.statusCode).toBe(409);
+        expect(res.json().message).toContain('mais de uma vez');
+        expect(w.enqueueDocumento).not.toHaveBeenCalled();
+    });
+
+    it('409 se a duplicata aparece entre a checagem e o enqueue', async () => {
+        g.getDocumento.mockResolvedValue(null);
+        w.enqueueDocumento.mockRejectedValue(new w.DocumentoDuplicadoError(CHAVE_CTE, 'cte'));
+        app = await buildWithMultipart();
+        const res = await enviar(multipart(doc('cte-3-transporte.xml')));
+        expect(res.statusCode).toBe(409);
+        expect(res.json().error).toBe('DUPLICATE_DOCUMENT');
+    });
+
+    it('413 quando o enqueue recusa pelo tamanho', async () => {
+        g.getDocumento.mockResolvedValue(null);
+        w.enqueueDocumento.mockRejectedValue(new w.XmlMuitoGrandeError());
+        app = await buildWithMultipart();
+        expect((await enviar(multipart(doc('cte-3-transporte.xml')))).statusCode).toBe(413);
+    });
+
+    it('422 para XML bem formado de um tipo que não é suportado', async () => {
+        app = await buildWithMultipart();
+        const res = await enviar(multipart('<?xml version="1.0"?><Boleto/>'));
+        expect(res.statusCode).toBe(422);
+        expect(res.json().message).toContain('não é NF-e, NFC-e, CT-e, MDF-e nem NFS-e');
+    });
+
+    it('422 para CT-e sem a chave', async () => {
+        app = await buildWithMultipart();
+        const quebrado = doc('cte-3-transporte.xml').replace(/Id="CTe\d+"/, 'Id="x"');
+        const res = await enviar(multipart(quebrado));
+        expect(res.statusCode).toBe(422);
+        expect(res.json().message).toContain('não pôde ser lido como CT-e');
+    });
+});
+
+describe('mensagemDoLote', () => {
+    it('mantém o texto antigo para lotes só de NF-e', () => {
+        expect(mensagemDoLote(1, { nfe: 1 })).toBe('NFe enfileirada para processamento.');
+        expect(mensagemDoLote(3, { nfe: 3 })).toBe('3 NFes enfileiradas para processamento.');
+    });
+
+    it('nomeia o tipo quando é um documento só', () => {
+        expect(mensagemDoLote(1, { nfse: 1 })).toBe('NFS-e enfileirada para processamento.');
+        expect(mensagemDoLote(1, { mdfe: 1 })).toBe('MDF-e enfileirado para processamento.');
     });
 });
