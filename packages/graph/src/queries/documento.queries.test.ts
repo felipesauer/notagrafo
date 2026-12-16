@@ -4,6 +4,7 @@ import { fakeNode, fakeRecord, makeFakeDriver } from '../__test-helpers__/fake-d
 import {
     getCadeiaDocumento,
     getDocumento,
+    getGrafoDocumentos,
     listDocumentos,
     resumoDoNo,
     resumoDocumentos,
@@ -160,20 +161,53 @@ describe('getCadeiaDocumento (unit)', () => {
     });
 });
 
+describe('getGrafoDocumentos (unit)', () => {
+    it('vazio quando não há registro', async () => {
+        expect(await getGrafoDocumentos(makeFakeDriver(() => []).driver)).toEqual({ nos: [], arestas: [] });
+    });
+
+    it('devolve nós e arestas, ignora relações desconhecidas e limita o tamanho', async () => {
+        const fake = makeFakeDriver(() => [
+            fakeRecord({
+                nos: [{ doc: docCte, emit: empresa('1') }, { doc: fakeNode({ chave: NFE, pendente: true }), emit: null }],
+                arestas: [
+                    { origem: CTE, destino: NFE, tipo: 'TRANSPORTA' },
+                    { origem: CTE, destino: NFE, tipo: 'OUTRA' },
+                ],
+            }),
+        ]);
+        const g = await getGrafoDocumentos(fake.driver, 5000);
+        expect(g.nos.map((n) => [n.chave, n.pendente])).toEqual([[CTE, false], [NFE, true]]);
+        expect(g.arestas).toEqual([{ origem: CTE, destino: NFE, tipo: 'transporta' }]);
+        expect((fake.runs[0]!.params as { limite: { toNumber(): number } }).limite.toNumber()).toBe(1000);
+    });
+
+    it.each([
+        [0, 1],
+        [undefined, 300],
+        [42.7, 42],
+    ])('limite %s vira %s', async (lim, esperado) => {
+        const fake = makeFakeDriver(() => []);
+        await getGrafoDocumentos(fake.driver, lim);
+        expect((fake.runs[0]!.params as { limite: { toNumber(): number } }).limite.toNumber()).toBe(esperado);
+    });
+});
+
 describe('resumoDocumentos (unit)', () => {
     it('soma por tipo, separa pendentes e conta as ligações', async () => {
         const fake = makeFakeDriver((cypher) =>
             cypher.includes('type(r) AS rel')
                 ? [fakeRecord({ rel: 'TRANSPORTA', n: neo4j.int(2) }), fakeRecord({ rel: 'X', n: 1 })]
                 : [
-                      fakeRecord({ tipo: 'nfe', pendente: false, n: neo4j.int(3) }),
-                      fakeRecord({ tipo: 'cte', pendente: false, n: 1 }),
+                      fakeRecord({ tipo: 'nfe', pendente: false, n: neo4j.int(3), valor: 100.1 }),
+                      fakeRecord({ tipo: 'cte', pendente: false, n: 1, valor: neo4j.int(50) }),
                       fakeRecord({ tipo: 'nfe', pendente: true, n: 2 }),
                       fakeRecord({ tipo: null, pendente: false, n: 1 }),
                   ],
         );
         expect(await resumoDocumentos(fake.driver)).toEqual({
             porTipo: { nfe: 3, nfce: 0, cte: 1, mdfe: 0, nfse: 0 },
+            valorPorTipo: { nfe: 100.1, nfce: 0, cte: 50, mdfe: 0, nfse: 0 },
             pendentes: 2,
             ligacoes: { transporta: 2, manifesta: 0, devolve: 0, complementa: 0, substitui: 0, referencia: 0 },
         });

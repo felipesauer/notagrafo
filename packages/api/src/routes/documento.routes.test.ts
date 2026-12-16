@@ -5,7 +5,9 @@ const g = vi.hoisted(() => ({
     listDocumentos: vi.fn(),
     getDocumento: vi.fn(),
     getCadeiaDocumento: vi.fn(),
+    getGrafoDocumentos: vi.fn(),
     resumoDocumentos: vi.fn(),
+    GRAFO_LIMITE_MAX: 1000,
     POR_PAGINA_MAX: 100,
     PROFUNDIDADE_MAX: 8,
 }));
@@ -24,6 +26,7 @@ beforeEach(() => {
     g.listDocumentos.mockReset();
     g.getDocumento.mockReset();
     g.getCadeiaDocumento.mockReset();
+    g.getGrafoDocumentos.mockReset();
     g.resumoDocumentos.mockReset();
 });
 
@@ -118,5 +121,30 @@ describe('GET /documentos/:chave/cadeia (unit)', () => {
         app = await build();
         const res = await app.inject({ method: 'GET', url: `/documentos/${CTE}/cadeia?profundidade=9` });
         expect(res.statusCode).toBe(400);
+    });
+});
+
+describe('GET /documentos/grafo (unit)', () => {
+    it('200 com o limite pedido, sem cair na rota de detalhe', async () => {
+        g.getGrafoDocumentos.mockResolvedValue({ nos: [], arestas: [] });
+        app = await build();
+        const res = await app.inject({ method: 'GET', url: '/documentos/grafo?limite=50' });
+        expect(res.statusCode).toBe(200);
+        expect(res.json()).toEqual({ nos: [], arestas: [] });
+        expect(g.getGrafoDocumentos.mock.calls[0]!.slice(1)).toEqual([50]);
+        expect(g.getDocumento).not.toHaveBeenCalled();
+    });
+
+    it('sem limite deixa o padrão para o graph', async () => {
+        g.getGrafoDocumentos.mockResolvedValue({ nos: [], arestas: [] });
+        app = await build();
+        await app.inject({ method: 'GET', url: '/documentos/grafo' });
+        expect(g.getGrafoDocumentos.mock.calls[0]!.slice(1)).toEqual([undefined]);
+    });
+
+    it('400 para limite fora da faixa', async () => {
+        app = await build();
+        expect((await app.inject({ method: 'GET', url: '/documentos/grafo?limite=0' })).statusCode).toBe(400);
+        expect((await app.inject({ method: 'GET', url: '/documentos/grafo?limite=1001' })).statusCode).toBe(400);
     });
 });

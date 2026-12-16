@@ -10,6 +10,7 @@ import {
     cadeiaResumida,
     consultarDocumentos,
     detalharDocumento,
+    grafoResumido,
     lerDocumento,
     montarGrafo,
     resumirDocumentos,
@@ -33,9 +34,17 @@ export interface FonteLocal extends FonteDeDocumentos {
     readonly modo: 'local';
     /** Apaga tudo o que foi importado neste navegador. */
     limpar(): Promise<void>;
+    /** Quanto do localStorage os documentos ocupam, para a pessoa saber quando vai encher. */
+    uso(): { bytes: number; limite: number };
     /** Importa XMLs que já estão em memória (os exemplos da demo, por exemplo). */
     importarTextos(xmls: ReadonlyArray<{ nome: string; xml: string }>): Promise<ResultadoImportacao>;
 }
+
+/**
+ * Limite usual do localStorage por site. Os navegadores contam caracteres em
+ * UTF-16, por isso o uso conta 2 bytes por caractere.
+ */
+export const LIMITE_ARMAZENAMENTO = 5 * 1024 * 1024;
 
 export const MENSAGEM_SO_XML = 'No modo local só dá para importar XML. Descompacte o ZIP e envie os arquivos .xml.';
 export const MENSAGEM_SEM_ESPACO =
@@ -126,6 +135,10 @@ export function criarFonteLocal(armazenamento: Armazenamento = localStorage): Fo
             return resumirDocumentos(carregar().grafo);
         },
 
+        async grafo(limite?: number) {
+            return grafoResumido(carregar().grafo, limite);
+        },
+
         async importar(arquivos: readonly ArquivoParaImportar[]): Promise<ResultadoImportacao> {
             const textos: Array<{ nome: string; xml: string }> = [];
             const recusados: ResultadoImportacao['erros'] = [];
@@ -141,6 +154,11 @@ export function criarFonteLocal(armazenamento: Armazenamento = localStorage): Fo
         },
 
         importarTextos,
+
+        uso() {
+            const bruto = armazenamento.getItem(CHAVE_ARMAZENAMENTO);
+            return { bytes: (bruto?.length ?? 0) * 2, limite: LIMITE_ARMAZENAMENTO };
+        },
 
         async limpar() {
             armazenamento.removeItem(CHAVE_ARMAZENAMENTO);

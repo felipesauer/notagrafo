@@ -18,6 +18,7 @@ export function KpiCard({
     hint,
     spark,
     sparkColor = 'var(--chart-1)',
+    semTendencia = false,
 }: {
     label: string;
     value: ReactNode;
@@ -30,6 +31,8 @@ export function KpiCard({
     /** Série para o sparkline; omitido quando não há tendência real. */
     spark?: number[];
     sparkColor?: string;
+    /** Indicadores que nunca têm tendência: dispensa o espaço reservado ao sparkline. */
+    semTendencia?: boolean;
 }): JSX.Element {
     return (
         <Card data-testid="kpi-card" className="h-full gap-0 overflow-hidden py-4">
@@ -40,7 +43,7 @@ export function KpiCard({
                         {icon}
                     </span>
                 </div>
-                <p className="mt-2 text-3xl font-semibold leading-none tracking-tight tabular-nums">{value}</p>
+                <p className="mt-2 text-2xl font-semibold sm:text-3xl leading-none tracking-tight tabular-nums">{value}</p>
                 {(delta !== undefined || hint) && (
                     <div className="mt-2 flex items-center gap-2 text-xs">
                         {delta !== undefined && <DeltaBadge value={delta} invert={deltaInvert} />}
@@ -49,9 +52,11 @@ export function KpiCard({
                 )}
                 {/* Sparkline ancorado ao pé; mt-auto alinha a base de todos os KPIs
                     da linha (os sem spark deixavam vazio e desalinhavam — NOTA-137). */}
-                <div className="mt-auto pt-3">
-                    {spark && spark.length >= 2 ? <Sparkline data={spark} color={sparkColor} /> : <div className="h-[34px]" aria-hidden />}
-                </div>
+                {!semTendencia && (
+                    <div className="mt-auto pt-3">
+                        {spark && spark.length >= 2 ? <Sparkline data={spark} color={sparkColor} /> : <div className="h-[34px]" aria-hidden />}
+                    </div>
+                )}
             </CardContent>
         </Card>
     );

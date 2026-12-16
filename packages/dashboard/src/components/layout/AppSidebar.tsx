@@ -2,10 +2,12 @@ import { type JSX } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
-    Activity, Building2, Download, FileText, Home, Landmark, type LucideIcon, Network, Package,
+    Activity, Building2, Download, FileStack, FileText, Home, Landmark, Link2, type LucideIcon, Network, Package,
     PanelLeftClose, PanelLeftOpen, Settings, Waypoints,
 } from 'lucide-react';
+import { MODO_LOCAL } from '../../dados/modo.js';
 import { useUIStore } from '../../stores/ui.store.js';
+import { ModoDemoLocal } from '../documentos/ModoDemoLocal.js';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip.js';
 
 interface RailDef {
@@ -21,12 +23,27 @@ interface RailGroup {
     items: RailDef[];
 }
 
+/** Documentos de todos os tipos e as ligações entre eles: existem nos dois modos. */
+const GRUPO_DOCUMENTOS: RailGroup = {
+    labelKey: 'sidebar.grupoDocumentos',
+    items: [
+        { to: '/documents', icon: FileStack, labelKey: 'sidebar.documentos' },
+        { to: '/links', icon: Link2, labelKey: 'sidebar.ligacoes' },
+    ],
+};
+
+/** Painel local (demo sem servidor): só o Início e as telas de documentos. */
+const GRUPOS_LOCAL: RailGroup[] = [
+    { labelKey: 'sidebar.grupoGeral', items: [{ to: '/', icon: Home, labelKey: 'sidebar.inicio', exact: true }] },
+    GRUPO_DOCUMENTOS,
+];
+
 /**
- * Grupos de navegação — exportados para reuso no drawer mobile (MobileNav). As
+ * Grupos de navegação, exportados para reuso no drawer mobile (MobileNav). As
  * lentes de Análise (Rede/Impostos/Eventos) são recortes do Explorer, então
- * apontam para /explorar?entity=… (a mesma casca, trocando a entidade).
+ * apontam para /explore?entity=... (a mesma casca, trocando a entidade).
  */
-export const RAIL_GROUPS: RailGroup[] = [
+const GRUPOS_SERVIDOR: RailGroup[] = [
     {
         labelKey: 'sidebar.grupoGeral',
         items: [
@@ -34,6 +51,7 @@ export const RAIL_GROUPS: RailGroup[] = [
             { to: '/graph', icon: Waypoints, labelKey: 'sidebar.grafo' },
         ],
     },
+    GRUPO_DOCUMENTOS,
     {
         // ANÁLISE é o hub do Explorer: cada entidade é um item direto no rail,
         // navegando para /explorar?entity=… (ADR NOTA-ADR-14).
@@ -55,6 +73,11 @@ export const RAIL_GROUPS: RailGroup[] = [
         ],
     },
 ];
+
+export const RAIL_GROUPS: RailGroup[] = MODO_LOCAL ? GRUPOS_LOCAL : GRUPOS_SERVIDOR;
+
+/** Endereço de um arquivo de public/, respeitando o caminho base do build (GitHub Pages). */
+export const arquivoPublico = (nome: string): string => `${import.meta.env.BASE_URL}${nome}`;
 
 /**
  * Rail de navegação global do redesign BI (NOTA-119 / expansível+agrupado NOTA-125).
@@ -92,9 +115,9 @@ export function AppSidebar(): JSX.Element {
             <div className={`mb-2 flex h-9 items-center ${expanded ? '' : 'justify-center'}`}>
                 <Link to={'/' as string} aria-label="notagrafo" className="flex items-center rounded-[10px]">
                     {expanded ? (
-                        <img src="/notagrafo-logo.png" alt="notagrafo" className="h-8 w-auto" />
+                        <img src={arquivoPublico('notagrafo-logo.png')} alt="notagrafo" className="h-8 w-auto" />
                     ) : (
-                        <img src="/notagrafo-mark.png" alt="notagrafo" className="size-8" />
+                        <img src={arquivoPublico('notagrafo-mark.png')} alt="notagrafo" className="size-8" />
                     )}
                 </Link>
             </div>
@@ -113,6 +136,7 @@ export function AppSidebar(): JSX.Element {
                     </div>
                 ))}
             </div>
+            {MODO_LOCAL && <ModoDemoLocal expandido={expanded} />}
         </nav>
     );
 }

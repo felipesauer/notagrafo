@@ -25,6 +25,7 @@
     "test:unit:watch": "vitest --config vitest.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "pnpm --filter @notagrafo/dashboard exec playwright test",
+    "test:e2e:local": "pnpm --filter @notagrafo/dashboard exec playwright test -c playwright.local.config.ts",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
     "lint": "eslint . --ext .ts,.tsx",
     "typecheck": "tsc --noEmit -p tsconfig.json",

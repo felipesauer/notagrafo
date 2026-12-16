@@ -5,7 +5,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocumentoFiltros } from '@notagrafo/core/documentos';
 import type { ArquivoParaImportar } from './fonte.js';
-import { fonteDeDocumentos } from './modo.js';
+import { carregarExemplos } from './exemplos.js';
+import { fonteDeDocumentos, fonteLocal } from './modo.js';
 
 export const CHAVE_DOCUMENTOS = 'documentos' as const;
 
@@ -40,11 +41,51 @@ export function useResumoDocumentos() {
     });
 }
 
+export function useGrafoDocumentos(limite?: number) {
+    return useQuery({
+        queryKey: [CHAVE_DOCUMENTOS, 'grafo', limite],
+        queryFn: () => fonteDeDocumentos().grafo(limite),
+    });
+}
+
 /** Importa arquivos e, no fim, atualiza tudo o que depende dos documentos. */
 export function useImportarDocumentos() {
     const cliente = useQueryClient();
     return useMutation({
         mutationFn: (arquivos: readonly ArquivoParaImportar[]) => fonteDeDocumentos().importar(arquivos),
+        onSuccess: () => cliente.invalidateQueries({ queryKey: [CHAVE_DOCUMENTOS] }),
+    });
+}
+
+/** Quanto o modo local ocupa do localStorage. Some no modo servidor. */
+export function useUsoLocal() {
+    return useQuery({
+        queryKey: [CHAVE_DOCUMENTOS, 'uso'],
+        queryFn: () => fonteLocal()?.uso() ?? null,
+        enabled: !!fonteLocal(),
+    });
+}
+
+/** Modo local: importa os documentos de exemplo da demo. */
+export function useCarregarExemplos() {
+    const cliente = useQueryClient();
+    return useMutation({
+        mutationFn: async () => {
+            const local = fonteLocal();
+            if (!local) throw new Error('Os exemplos só existem no modo local.');
+            return local.importarTextos(await carregarExemplos());
+        },
+        onSuccess: () => cliente.invalidateQueries({ queryKey: [CHAVE_DOCUMENTOS] }),
+    });
+}
+
+/** Modo local: apaga tudo o que foi importado neste navegador. */
+export function useLimparDocumentos() {
+    const cliente = useQueryClient();
+    return useMutation({
+        mutationFn: async () => {
+            await fonteLocal()?.limpar();
+        },
         onSuccess: () => cliente.invalidateQueries({ queryKey: [CHAVE_DOCUMENTOS] }),
     });
 }

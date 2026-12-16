@@ -1,5 +1,7 @@
 import neo4j, { type Driver } from 'neo4j-driver';
 import {
+    GRAFO_LIMITE_MAX,
+    GRAFO_LIMITE_PADRAO,
     POR_PAGINA_PADRAO,
     POR_PAGINA_MAX,
     PROFUNDIDADE_PADRAO,
@@ -21,6 +23,8 @@ import { RELACAO_POR_LIGACAO, RELACOES_ENTRE_DOCUMENTOS } from '../documento.rep
 // Os tipos e limites são o contrato das rotas /documentos e moram no core, que o
 // modo local do dashboard também usa. Reexportados aqui para quem já os importava do graph.
 export {
+    GRAFO_LIMITE_MAX,
+    GRAFO_LIMITE_PADRAO,
     POR_PAGINA_PADRAO,
     POR_PAGINA_MAX,
     PROFUNDIDADE_PADRAO,
@@ -237,18 +241,61 @@ export async function getCadeiaDocumento(
     }
 }
 
+/**
+ * Grafo para o explorador: os `limite` documentos importados mais recentes
+ * (1 a 1000), os documentos ligados a eles (importados ou pendentes) e as
+ * ligações entre todos esses. Mesmo recorte do grafoResumido do core.
+ */
+export async function getGrafoDocumentos(driver: Driver, limite = GRAFO_LIMITE_PADRAO): Promise<CadeiaDocumento> {
+    const lim = Math.min(Math.max(1, Math.floor(limite)), GRAFO_LIMITE_MAX);
+    const session = driver.session();
+    try {
+        const res = await session.run(
+            `MATCH (doc:Documento)
+             WHERE coalesce(doc.pendente, false) = false
+             WITH doc ORDER BY doc.dataEmissao DESC, doc.chave DESC LIMIT $limite
+             WITH collect(doc) AS recentes
+             OPTIONAL MATCH (r:Documento)-[:${RELS}]-(vizinho:Documento)
+             WHERE r IN recentes
+             WITH recentes, collect(DISTINCT vizinho) AS vizinhos
+             WITH recentes + [v IN vizinhos WHERE NOT v IN recentes] AS docs
+             UNWIND docs AS doc
+             OPTIONAL MATCH (emit:Empresa)-[:EMITIU]->(doc)
+             WITH docs, collect({doc: doc, emit: emit}) AS nos
+             UNWIND docs AS a
+             OPTIONAL MATCH (a)-[rel:${RELS}]->(b:Documento)
+             WHERE b IN docs
+             RETURN nos, collect(DISTINCT CASE WHEN rel IS NULL THEN NULL ELSE
+                 {origem: a.chave, destino: b.chave, tipo: type(rel)} END) AS arestas`,
+            { limite: neo4j.int(lim) },
+        );
+        const r = res.records[0];
+        if (!r) return { nos: [], arestas: [] };
+        const nos = (r.get('nos') as Array<{ doc: NoNeo; emit: NoNeo }>).map((n) => resumoDoNo(n.doc, n.emit));
+        const arestas = (r.get('arestas') as Array<{ origem: string; destino: string; tipo: string }>).flatMap((a) => {
+            const tipo = LIGACAO_POR_RELACAO[a.tipo];
+            return tipo ? [{ origem: a.origem, destino: a.destino, tipo }] : [];
+        });
+        return { nos, arestas };
+    } finally {
+        await session.close();
+    }
+}
+
 /** Quantos documentos há de cada tipo, quantos estão pendentes e quantas ligações de cada tipo. */
 export async function resumoDocumentos(driver: Driver): Promise<ResumoDocumentos> {
     const session = driver.session();
     try {
         const docs = await session.run(
             `MATCH (doc:Documento)
-             RETURN doc.tipoDocumento AS tipo, coalesce(doc.pendente, false) AS pendente, count(*) AS n`,
+             RETURN doc.tipoDocumento AS tipo, coalesce(doc.pendente, false) AS pendente, count(*) AS n,
+                    sum(coalesce(doc.valorTotal, 0)) AS valor`,
         );
         const rels = await session.run(
             `MATCH (:Documento)-[r:${RELS}]->(:Documento) RETURN type(r) AS rel, count(*) AS n`,
         );
         const porTipo = Object.fromEntries(TIPOS.map((t) => [t, 0])) as Record<TipoDocumento, number>;
+        const valorPorTipo = Object.fromEntries(TIPOS.map((t) => [t, 0])) as Record<TipoDocumento, number>;
         let pendentes = 0;
         for (const rec of docs.records) {
             const n = num(rec.get('n'));
@@ -257,7 +304,10 @@ export async function resumoDocumentos(driver: Driver): Promise<ResumoDocumentos
                 continue;
             }
             const tipo = rec.get('tipo') as TipoDocumento | null;
-            if (tipo && tipo in porTipo) porTipo[tipo] += n;
+            if (tipo && tipo in porTipo) {
+                porTipo[tipo] += n;
+                valorPorTipo[tipo] = Math.round((valorPorTipo[tipo] + num(rec.get('valor') ?? 0)) * 100) / 100;
+            }
         }
         const ligacoes = Object.fromEntries(
             Object.keys(RELACAO_POR_LIGACAO).map((t) => [t, 0]),
@@ -266,7 +316,7 @@ export async function resumoDocumentos(driver: Driver): Promise<ResumoDocumentos
             const tipo = LIGACAO_POR_RELACAO[String(rec.get('rel'))];
             if (tipo) ligacoes[tipo] += num(rec.get('n'));
         }
-        return { porTipo, pendentes, ligacoes };
+        return { porTipo, valorPorTipo, pendentes, ligacoes };
     } finally {
         await session.close();
     }

@@ -52,6 +52,8 @@ export interface FonteDeDocumentos {
     /** Undefined quando a chave não existe. */
     cadeia(chave: string, profundidade?: number): Promise<CadeiaDocumento | undefined>;
     resumo(): Promise<ResumoDocumentos>;
+    /** Os documentos mais recentes e tudo o que está ligado a eles, para o explorador. */
+    grafo(limite?: number): Promise<CadeiaDocumento>;
     importar(arquivos: readonly ArquivoParaImportar[]): Promise<ResultadoImportacao>;
 }
 

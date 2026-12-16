@@ -4,7 +4,9 @@ import {
     listDocumentos,
     getDocumento,
     getCadeiaDocumento,
+    getGrafoDocumentos,
     resumoDocumentos,
+    GRAFO_LIMITE_MAX,
     POR_PAGINA_MAX,
     PROFUNDIDADE_MAX,
     type DocumentoFiltros,
@@ -72,6 +74,24 @@ export async function documentoRoutes(app: FastifyInstance, driver: Driver): Pro
             schema: { tags: ['documentos'], summary: 'Totais por tipo de documento e de ligação', security: [{ bearerAuth: [] }] },
         },
         async () => resumoDocumentos(driver),
+    );
+
+    // GET /documentos/grafo: o grafo dos documentos mais recentes, para o explorador
+    app.get<{ Querystring: { limite?: number } }>(
+        '/documentos/grafo',
+        {
+            preHandler: app.authenticate,
+            schema: {
+                tags: ['documentos'],
+                summary: 'Grafo dos documentos mais recentes e das ligações entre eles',
+                querystring: {
+                    type: 'object',
+                    properties: { limite: { type: 'integer', minimum: 1, maximum: GRAFO_LIMITE_MAX } },
+                },
+                security: [{ bearerAuth: [] }],
+            },
+        },
+        async (request) => getGrafoDocumentos(driver, request.query.limite),
     );
 
     // GET /documentos/:chave: o documento com as ligações nos dois sentidos
