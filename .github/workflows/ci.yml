@@ -119,12 +119,6 @@ jobs:
       - run: pnpm test:e2e:local
         env:
           VITE_BASE: /notagrafo/
-          CAPTURAS_NO_LOG: "1"
-      # Temporário: imprime as capturas em base64 para revisão visual pelo log.
-      - name: Capturas no log
-        if: always()
-        working-directory: packages/dashboard/test-results-local/log
-        run: for f in *.jpg; do echo "CAPTURA $f"; base64 -w0 "$f"; echo; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

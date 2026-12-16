@@ -318,7 +318,7 @@ export const en = {
             documentos: 'Documents',
             documentosDica: 'imported',
             valorNotas: 'Invoice value',
-            valorNotasDica: 'NF-e, NFC-e and NFS-e',
+            valorNotasDica: 'NF-e, NFC-e and NFS-e, returns included',
             ligacoes: 'Links',
             ligacoesDica: 'between documents',
             pendentes: 'Pending',
@@ -332,6 +332,7 @@ export const en = {
         },
         porTipo: {
             titulo: 'By document type',
+            ligacoes: 'Links by type',
             pendentes_one: 'Plus {{count}} referenced document not imported yet.',
             pendentes_other: 'Plus {{count}} referenced documents not imported yet.',
         },

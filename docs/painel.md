@@ -11,20 +11,25 @@ do build pela variável `VITE_MODO`.
 | Importação | um ou vários XMLs | XML avulso ou ZIP em lote |
 | Login | não tem | JWT (pode ser desligado em desenvolvimento) |
 
-As duas versões mostram as mesmas telas de documentos. A troca acontece numa camada só
+As duas versões mostram as telas Documentos, Detalhe do documento e Ligações. O Início muda: no
+painel local é o Início dos documentos, descrito abaixo; com servidor é a Visão geral com os
+indicadores de BI das NF-e. A troca acontece numa camada só
 (`src/dados/`): a fonte local e a fonte do servidor implementam a mesma interface, então as telas não
 sabem de onde vêm os dados.
 
-## Telas de documentos (nos dois modos)
+## Telas de documentos
 
-### Início
+### Início (painel local)
+
+![Início com os números, a cadeia em destaque e os documentos por tipo](../assets/telas/inicio.png)
 
 - Quatro números no topo: documentos importados, valor em notas (NF-e, NFC-e e NFS-e), ligações e
   documentos pendentes. O frete do CT-e e a carga do MDF-e ficam fora da soma, porque repetiriam o
-  valor das notas que eles levam.
+  valor das notas que eles levam. As devoluções entram na soma como qualquer nota.
 - **Cadeia em destaque:** o documento com mais ligações e tudo o que se liga a ele, em grafo.
-- **Por tipo de documento:** quantos de cada tipo, com uma barra para comparar. Clicar num tipo abre a
-  lista já filtrada.
+- **Por tipo de documento:** quantos de cada tipo e o valor somado, com uma barra para comparar.
+  Clicar num tipo abre a lista já filtrada. Embaixo, quantas ligações há de cada tipo, com atalho para
+  a tela de Ligações.
 - **Emitidos por último:** os documentos mais recentes, com atalho para a lista completa.
 - Sem documentos, a tela oferece **Carregar exemplos** (no modo local) e **Importar XML**.
 
@@ -36,6 +41,8 @@ sabem de onde vêm os dados.
 - Cada linha mostra tipo, número, emissão, emitente, para quem, valor e quantas ligações o documento tem.
 
 ### Detalhe do documento
+
+![Detalhe da NF-e 1042 com a cadeia de documentos](../assets/telas/documento.png)
 
 - Cabeçalho com tipo, número, série, chave (com botão para copiar) e o valor principal com o nome
   certo para o tipo: valor da nota, do frete, da carga ou do serviço.
@@ -51,6 +58,8 @@ sabem de onde vêm os dados.
 
 ### Ligações
 
+![Tela de Ligações com o grafo dos documentos de exemplo](../assets/telas/ligacoes.png)
+
 - O grafo de todos os documentos e ligações, com um filtro por tipo de documento.
 - Clicar num documento abre um painel lateral com o resumo dele e o link para o detalhe. O documento
   escolhido vai para a URL (`?foco=`), então o link abre já com ele selecionado.
@@ -58,7 +67,7 @@ sabem de onde vêm os dados.
 
 ## Telas que só existem com servidor
 
-- **Visão geral (Início com servidor):** indicadores de BI das NF-e, volume e valor por período,
+- **Visão geral (o Início com servidor):** indicadores de BI das NF-e, volume e valor por período,
   composição tributária, maiores fornecedores e distribuição por UF.
 - **Explorador:** NF-e, empresas, produtos, impostos e rede comercial, com busca, filtros avançados e
   prévia lateral.

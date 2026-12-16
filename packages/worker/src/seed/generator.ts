@@ -5,6 +5,7 @@
  * (finNFe=4 + NFref/refNFe). Mantém a estrutura/grupos obrigatórios do leiaute,
  * incluindo um bloco Signature estrutural (placeholder, o XSD valida só a forma).
  */
+import { digitoVerificador } from '@notagrafo/core';
 
 export interface EmpresaFicticia {
     cnpj: string;
@@ -45,23 +46,39 @@ const PRODUTOS: ProdutoFicticio[] = [
     { codigo: 'CF008', descricao: 'Cafe torrado 1kg', ncm: '09012100', cfop: '5101', valorUnitario: 38, aliqICMS: 7 },
 ];
 
-function pick<T>(arr: T[], rng: () => number): T {
+export function pick<T>(arr: T[], rng: () => number): T {
     return arr[Math.floor(rng() * arr.length)]!;
 }
 
-function pad(n: number, len: number): string {
+export function pad(n: number, len: number): string {
     return String(n).padStart(len, '0');
 }
 
-function fmt(v: number): string {
+export function fmt(v: number): string {
     return v.toFixed(2);
 }
 
-/** Gera uma chave de acesso de 44 dígitos (estrutura simplificada, válida para o XSD). */
-function generateAccessKey(seq: number, rng: () => number): string {
-    const base = `352006${pad(Math.floor(rng() * 1e8), 8)}550010000${pad(seq, 6)}`;
-    const resto = pad(Math.floor(rng() * 1e9), 9);
-    return (base + resto).slice(0, 44).padEnd(44, '0');
+const CODIGO_UF: Readonly<Record<string, string>> = { SP: '35', MG: '31', RJ: '33', PR: '41', RS: '43' };
+
+/** Código IBGE da UF (35 para SP). */
+export function codigoUf(uf: string): string {
+    return CODIGO_UF[uf] ?? '35';
+}
+
+/**
+ * Chave de acesso de 44 dígitos no layout oficial: cUF, AAMM, CNPJ do emitente,
+ * modelo, série 001, número, tpEmis 1, código numérico e o dígito verificador.
+ */
+export function montarChave(
+    emitente: EmpresaFicticia,
+    data: Date,
+    modelo: '55' | '57' | '58',
+    numero: number,
+    codigoNumerico: number,
+): string {
+    const anoMes = `${String(data.getFullYear()).slice(2)}${pad(data.getMonth() + 1, 2)}`;
+    const base = `${codigoUf(emitente.uf)}${anoMes}${emitente.cnpj}${modelo}001${pad(numero, 9)}1${pad(codigoNumerico, 8)}`;
+    return base + digitoVerificador(base);
 }
 
 /** PRNG determinístico (mulberry32) para seeds reproduzíveis. */
@@ -248,6 +265,10 @@ export interface GeneratedNFe {
     chaveAcesso: string;
     xml: string;
     valorTotal: number;
+    emitente: EmpresaFicticia;
+    destinatario: EmpresaFicticia;
+    /** Data de emissão, para datar o transporte que vem depois. */
+    emitidaEm: Date;
 }
 
 export interface GenerateOptions {
@@ -261,7 +282,6 @@ export interface GenerateOptions {
  * Com `opts.devolucaoRef`, emite uma devolução (finNFe=4, tpNF=0) com NFref.
  */
 export function generateNFe(seq: number, rng: () => number = makeRng(seq), opts: GenerateOptions = {}): GeneratedNFe {
-    const accessKey = generateAccessKey(seq, rng);
     const emit = pick(EMPRESAS, rng);
     let dest = pick(EMPRESAS, rng);
     while (dest.cnpj === emit.cnpj) dest = pick(EMPRESAS, rng);
@@ -308,6 +328,8 @@ export function generateNFe(seq: number, rng: () => number = makeRng(seq), opts:
     const vNF = round2(tot.vProd + tot.vIPI + tot.vICMSST + tot.vFCP);
     const data = new Date(2026, 0, 1 + Math.floor(rng() * 150), 10, 0, 0);
     const dhEmi = `${data.toISOString().slice(0, 19)}-03:00`;
+    const cNF = Math.floor(rng() * 1e8);
+    const accessKey = montarChave(emit, data, '55', seq, cNF);
 
     const nfRef = opts.devolucaoRef ? `      <NFref>\n        <refNFe>${opts.devolucaoRef}</refNFe>\n      </NFref>\n` : '';
 
@@ -315,8 +337,8 @@ export function generateNFe(seq: number, rng: () => number = makeRng(seq), opts:
 <NFe xmlns="http://www.portalfiscal.inf.br/nfe">
   <infNFe versao="4.00" Id="NFe${accessKey}">
     <ide>
-      <cUF>35</cUF>
-      <cNF>${pad(Math.floor(rng() * 1e8), 8)}</cNF>
+      <cUF>${codigoUf(emit.uf)}</cUF>
+      <cNF>${pad(cNF, 8)}</cNF>
       <natOp>${ehDevolucao ? 'DEVOLUCAO' : 'VENDA'}</natOp>
       <mod>55</mod>
       <serie>1</serie>
@@ -327,7 +349,7 @@ export function generateNFe(seq: number, rng: () => number = makeRng(seq), opts:
       <cMunFG>${emit.codMunicipio}</cMunFG>
       <tpImp>1</tpImp>
       <tpEmis>1</tpEmis>
-      <cDV>0</cDV>
+      <cDV>${accessKey.slice(43)}</cDV>
       <tpAmb>2</tpAmb>
       <finNFe>${ehDevolucao ? '4' : '1'}</finNFe>
       <indFinal>1</indFinal>
@@ -447,5 +469,5 @@ ${comReforma ? `      <ISTot>
   </Signature>
 </NFe>`;
 
-    return { chaveAcesso: accessKey, xml, valorTotal: vNF };
+    return { chaveAcesso: accessKey, xml, valorTotal: vNF, emitente: emit, destinatario: dest, emitidaEm: data };
 }

@@ -67,7 +67,14 @@ export function AppShell(): JSX.Element {
                     </div>
                 </div>
                 {/* theme explícito: nosso tema vem do theme.store, não do next-themes. */}
-                <Toaster theme={tema === 'escuro' ? 'dark' : 'light'} richColors position="bottom-right" />
+                {/* No alto, logo abaixo do cabeçalho: embaixo o aviso cobria os controles do grafo e o fim das tabelas. */}
+                <Toaster
+                    theme={tema === 'escuro' ? 'dark' : 'light'}
+                    richColors
+                    position="top-center"
+                    offset={68}
+                    mobileOffset={{ top: 64 }}
+                />
                 {!MODO_LOCAL && <ExportWatcher />}
                 {!MODO_LOCAL && <CommandPalette />}
                 <MobileNav />

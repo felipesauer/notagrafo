@@ -4,7 +4,7 @@
 
 O **notagrafo** está em desenvolvimento ativo (pré-1.0). Correções de segurança são
 aplicadas sobre a branch `main`. Não há, por enquanto, manutenção de versões
-anteriores — use sempre o código mais recente da `main`.
+anteriores: use sempre o código mais recente da `main`.
 
 ## Reportando uma vulnerabilidade
 
@@ -36,7 +36,7 @@ pública (divulgação responsável).
 ## Escopo
 
 Este é um projeto open-source fornecido "como está" (ver [LICENSE](LICENSE)). Os
-defaults do [`.env.example`](.env.example) — senhas, segredos — servem **apenas para
+defaults do [`.env.example`](.env.example) (senhas e segredos) servem **apenas para
 desenvolvimento local**. Operar o notagrafo em produção com esses valores é uma má
 configuração do operador, não uma vulnerabilidade do projeto. Em produção, troque
 todos os segredos (`NEO4J_PASSWORD`, `AUTH_SECRET`, credenciais de storage).

@@ -56,6 +56,16 @@ export const DATA_MIGRATIONS: readonly string[] = [
          n.chave = n.chaveAcesso,
          n.tipoDocumento = coalesce(n.tipoDocumento, CASE substring(n.chaveAcesso, 20, 2) WHEN '65' THEN 'nfce' ELSE 'nfe' END),
          n.pendente = CASE WHEN n.status IS NULL THEN true ELSE null END`,
+    // CT-e, MDF-e e NFS-e gravados com a data no fuso de quem emitiu passam a
+    // guardá-la em dataEmissaoOriginal e a ter dataEmissao em UTC, no mesmo
+    // formato da NF-e (toISOString), para a ordenação por data valer entre tipos.
+    `MATCH (d:Documento)
+     WHERE d.dataEmissao =~ '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}([.][0-9]+)?)?[+-][0-9]{2}:[0-9]{2}'
+     WITH d, datetime({epochMillis: datetime(d.dataEmissao).epochMillis}) AS u
+     SET d.dataEmissaoOriginal = coalesce(d.dataEmissaoOriginal, d.dataEmissao),
+         d.dataEmissao = toString(date(u)) + 'T' + right('0' + toString(u.hour), 2) + ':' +
+             right('0' + toString(u.minute), 2) + ':' + right('0' + toString(u.second), 2) + '.' +
+             right('00' + toString(u.millisecond), 3) + 'Z'`,
 ];
 
 /**

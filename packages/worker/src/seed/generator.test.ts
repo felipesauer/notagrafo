@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validateNFe, parseNFe } from '@notagrafo/core';
+import { chaveValida, tipoPelaChave, validateNFe, parseNFe } from '@notagrafo/core';
 import { generateNFe, makeRng } from './generator.js';
 
 const IMPORTADO_EM = new Date('2026-06-26T12:00:00Z');
@@ -10,6 +10,9 @@ describe('generateNFe', () => {
         for (let i = 1; i <= 20; i++) {
             const { xml, chaveAcesso } = generateNFe(i, rng);
             expect(chaveAcesso).toHaveLength(44);
+            expect(chaveValida(chaveAcesso), `chave ${chaveAcesso} com DV errado`).toBe(true);
+            expect(tipoPelaChave(chaveAcesso)).toBe('nfe');
+            expect(xml).toContain(`<cDV>${chaveAcesso.slice(43)}</cDV>`);
             const res = validateNFe(xml);
             expect(res.valid, `NFe ${i} inválida: ${res.errors.join('; ')}`).toBe(true);
         }

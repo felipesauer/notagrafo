@@ -25,6 +25,8 @@ e mostra tudo num painel onde você segue a cadeia de um documento até o fim.
 <a href="docs/api.md">API</a>
 </p>
 
+<img src="assets/telas/documento.png" alt="Detalhe da NF-e 1042 com a cadeia de documentos: o CT-e que a transporta, o MDF-e da viagem e a NF-e de devolução" width="900" />
+
 </div>
 
 ---
@@ -35,11 +37,22 @@ A [demo no GitHub Pages](https://felipesauer.github.io/notagrafo/) roda inteira 
 não tem servidor, não pede login e guarda os documentos no `localStorage`.
 
 1. Abra a demo e clique em **Carregar exemplos**: entram 7 documentos dos 5 tipos, já ligados entre si.
-2. Em **Documentos**, abra a NF-e 1042 e veja a cadeia dela: o CT-e que a transporta, o MDF-e da viagem e a NF-e que a devolve.
+2. Em **Documentos**, abra a NF-e 1042 e veja a cadeia dela: o CT-e que a transporta, a NF-e 1043 que viaja no mesmo CT-e, o MDF-e da viagem e a NF-e que a devolve.
 3. Em **Ligações**, explore o grafo inteiro, filtre por tipo e clique num documento para ver o resumo.
 4. Envie os seus próprios XMLs por **Importar XML**. Nada sai do seu computador.
 
 Os dados ficam só naquele navegador, e **Limpar dados** apaga tudo.
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/telas/inicio.png" alt="Início com os números, a cadeia em destaque e os documentos por tipo" /></td>
+    <td width="50%"><img src="assets/telas/ligacoes.png" alt="Tela de Ligações com o grafo dos sete documentos de exemplo" /></td>
+  </tr>
+  <tr>
+    <td align="center">Início</td>
+    <td align="center">Ligações</td>
+  </tr>
+</table>
 
 ## Documentos suportados
 
@@ -76,7 +89,7 @@ destino marcado como **pendente**. Quando o documento citado chega, ele ocupa o 
 | Onde guarda | `localStorage` (cerca de 5 MB) | Neo4j, com o XML original em disco ou num S3 |
 | Importação | XMLs avulsos | XML avulso ou ZIP em lote, processado em fila |
 | Login | não tem | JWT |
-| Telas | Início, Documentos, Ligações | as mesmas e mais visão de BI, explorador, grafo de empresas, eventos, exportações e alertas |
+| Telas | Início dos documentos, Documentos, Ligações | Documentos e Ligações, com a visão de BI no Início, mais explorador, grafo de empresas, eventos, exportações e alertas |
 
 ### Com servidor, em 5 minutos
 

@@ -4,10 +4,10 @@ import type { XmlStorage, XmlStorageDriver } from './xml.storage.js';
 
 /**
  * Cria o XmlStorage conforme XML_STORAGE_DRIVER (local | s3 | minio).
- * Padrão: local (o mesmo do .env.example). Variáveis conforme .env.example.
+ * Padrão: minio. Variáveis conforme .env.example.
  */
 export function createXmlStorage(env: NodeJS.ProcessEnv = process.env): XmlStorage {
-    const driver = (env.XML_STORAGE_DRIVER ?? 'local') as XmlStorageDriver;
+    const driver = (env.XML_STORAGE_DRIVER ?? 'minio') as XmlStorageDriver;
 
     switch (driver) {
         case 'local':

@@ -12,10 +12,6 @@ async function capturar(page: Page, info: TestInfo, nome: string): Promise<void>
         await page.waitForTimeout(300);
     }
     await page.screenshot({ path: info.outputPath(`${nome}.png`), fullPage: true });
-    // Cópia leve para revisão rápida pelo log do CI (só quando pedido).
-    if (process.env.CAPTURAS_NO_LOG) {
-        await page.screenshot({ path: `test-results-local/log/${info.project.name}-${nome}.jpg`, fullPage: true, type: 'jpeg', quality: 55 });
-    }
     if (tamanho) await page.setViewportSize(tamanho);
 }
 
@@ -147,3 +143,4 @@ test.describe('painel local (demo do GitHub Pages)', () => {
         }
     });
 });
+

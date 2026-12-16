@@ -318,7 +318,7 @@ export const ptBR = {
             documentos: 'Documentos',
             documentosDica: 'importados',
             valorNotas: 'Valor em notas',
-            valorNotasDica: 'NF-e, NFC-e e NFS-e',
+            valorNotasDica: 'NF-e, NFC-e e NFS-e, devoluções incluídas',
             ligacoes: 'Ligações',
             ligacoesDica: 'entre documentos',
             pendentes: 'Pendentes',
@@ -332,6 +332,7 @@ export const ptBR = {
         },
         porTipo: {
             titulo: 'Por tipo de documento',
+            ligacoes: 'Ligações por tipo',
             pendentes_one: 'E {{count}} documento citado que ainda não foi importado.',
             pendentes_other: 'E {{count}} documentos citados que ainda não foram importados.',
         },

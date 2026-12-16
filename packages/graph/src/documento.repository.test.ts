@@ -58,6 +58,10 @@ describe('propriedadesDoDocumento', () => {
         expect(propriedadesDoDocumento(ler('cte-3-transporte.xml')).dataEmissao).toBe('2026-12-01T14:05:00.000Z');
     });
 
+    it('guarda também a data como veio no XML, para mostrar no fuso de quem emitiu', () => {
+        expect(propriedadesDoDocumento(ler('cte-3-transporte.xml')).dataEmissaoOriginal).toBe('2026-12-01T10:05:00-04:00');
+    });
+
     it('MDF-e leva UFs, municípios e totais', () => {
         const p = propriedadesDoDocumento(ler('mdfe-51-viagem.xml'));
         expect(p).toMatchObject({ tipoDocumento: 'mdfe', ufInicio: 'MT', ufFim: 'MT', quantidadeCTe: 1, pesoCarga: 2150 });

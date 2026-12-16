@@ -75,6 +75,10 @@ da API, por isso a fonte local e a fonte do servidor do painel são intercambiá
 | `TEM_EVENTO` | Documento → Evento |
 | `CONTÉM`, `CLASSIFICADO_EM`, `USA_CFOP` | itens das NF-e com produtos, NCM e CFOP |
 
+A data de emissão é gravada em UTC (`dataEmissao`), para que a ordenação por data funcione entre
+documentos de fusos diferentes. A data como veio no XML, com o fuso de quem emitiu, fica em
+`dataEmissaoOriginal`, e é ela que a API devolve.
+
 Um documento pendente é um `:Documento` com `pendente = true` e o tipo deduzido pela chave, sem
 dados. Gravar o documento de verdade preenche o mesmo nó, então as ligações que já apontavam para ele
 continuam valendo.
@@ -98,5 +102,5 @@ de onde vêm os dados.
   `JOB_BACKOFF_DELAY`) e vão para uma fila de mortos quando esgotam.
 - **Idempotência:** a gravação é por chave de acesso. Reenviar o mesmo documento não duplica nada.
 - **Teto de tamanho:** XML acima de `MAX_XML_BYTES` é recusado com `413` antes de entrar na fila.
-- **LGPD:** com `LGPD_MASK_CPF=true`, CPFs de MEI aparecem pseudonimizados nos logs (e, com a flag
-  `VITE_`, no painel).
+- **LGPD:** com `LGPD_MASK_CPF=true`, CPFs de MEI aparecem pseudonimizados nos logs. Com
+  `VITE_LGPD_MASK_CPF=true` no build, o painel faz o mesmo na tela.

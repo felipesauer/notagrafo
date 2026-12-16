@@ -99,19 +99,20 @@ A referência completa, comentada, está no [`.env.example`](../.env.example). A
 
 | Variável | Padrão | Para que serve |
 |---|---|---|
-| `DEMO`, `DEMO_NF_COUNT` | `false`, `500` | gerar NF-e fictícias no boot |
+| `DEMO`, `DEMO_NF_COUNT` | `false`, `500` | gerar NF-e fictícias no boot, com devoluções, os CT-e que as transportam e os MDF-e das viagens |
 | `DEMO_USER_EMAIL`, `DEMO_USER_SENHA` | `demo@notagrafo.local`, `demo1234` | usuário criado pelo seed |
 | `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` | `bolt://localhost:7687`, `neo4j`, `changeme` | conexão com o Neo4j |
 | `REDIS_URL` | `redis://localhost:6379` | fila BullMQ |
 | `WORKER_CONCURRENCY`, `JOB_MAX_RETRIES`, `JOB_BACKOFF_DELAY` | `4`, `3`, `5000` | processamento no worker |
 | `MAX_XML_BYTES` | `5242880` (5 MiB) | tamanho máximo de cada XML no upload |
-| `XML_STORAGE_DRIVER` | `local` | onde guardar o XML original: `local`, `s3` ou `minio` (qualquer servidor compatível com S3) |
+| `XML_STORAGE_DRIVER` | `local` no `.env.example` e no compose; `minio` se a variável faltar | onde guardar o XML original: `local`, `s3` ou `minio` (qualquer servidor compatível com S3) |
 | `PORT`, `NODE_ENV` | `3000`, `development` | API |
 | `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW` | `100`, `60000` | limite de requisições por janela (ms) |
 | `AUTH_ENABLED`, `DEMO_AUTH_ENABLED` | `true`, `true` | liga ou desliga a autenticação |
 | `AUTH_SECRET`, `AUTH_JWT_EXPIRES_IN` | (troque), `7d` | assinatura e validade do JWT |
 | `EXPORT_TTL_HOURS` | `24` | validade dos arquivos exportados |
 | `LGPD_MASK_CPF` | `false` | pseudonimiza CPFs de MEI nos logs |
+| `VITE_LGPD_MASK_CPF` | `false` | pseudonimiza CPFs de MEI na tela do painel |
 | `OTEL_EXPORTER`, `OTEL_ENDPOINT` | `none` | `console`, `otlp` ou `none` |
 | `VITE_MODO` | servidor | `local` compila o painel sem servidor |
 | `VITE_BASE` | `/` | subpasta onde o painel é servido |

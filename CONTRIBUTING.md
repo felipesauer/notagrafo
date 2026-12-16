@@ -44,7 +44,7 @@ Mais detalhes sobre cada modo de execução e as variáveis de ambiente em
 **Antes de abrir um PR**, garanta que `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` e
 `pnpm test:integration` estão verdes.
 
-## Padrão de commits — Conventional Commits
+## Padrão de commits: Conventional Commits
 
 As mensagens seguem [Conventional Commits](https://www.conventionalcommits.org/):
 
@@ -75,7 +75,7 @@ test(worker): cobre o seed contra o XSD oficial
 
 Os releases são automatizados com [release-please](https://github.com/googleapis/release-please),
 em **versionamento independente por pacote**. Você não edita `version` nem
-`CHANGELOG` manualmente — quem faz isso são os Conventional Commits:
+`CHANGELOG` manualmente: quem faz isso são os Conventional Commits.
 
 - `fix(...)` → bump de **patch** no(s) pacote(s) afetado(s).
 - `feat(...)` → bump de **minor**.
@@ -91,8 +91,8 @@ Fluxo:
 1. Commits em `main` alimentam um **Release PR** por pacote, que o release-please
    mantém atualizado (versão + `CHANGELOG.md`).
 2. Ao **mergear** o Release PR, ele cria a tag/release (ex.: `core-v0.2.0`) e dispara:
-   - **npm** — publica os pacotes públicos em [`@notagrafo`](https://www.npmjs.com/org/notagrafo) com provenance.
-   - **GHCR** — builda e publica as imagens `notagrafo-{api,worker,dashboard}`.
+   - **npm:** publica os pacotes públicos em [`@notagrafo`](https://www.npmjs.com/org/notagrafo) com provenance.
+   - **GHCR:** builda e publica as imagens `notagrafo-{api,worker,dashboard}`.
 
 > Requer o secret **`NPM_TOKEN`** (automation token com permissão de publish na org)
 > configurado no repositório. O push para o GHCR usa o `GITHUB_TOKEN` padrão.

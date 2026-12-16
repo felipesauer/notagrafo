@@ -44,6 +44,14 @@ export function CadeiaDocumentos({
                 const saindo = cadeia.arestas.filter((a) => a.origem === doc.chave);
                 const ehAtual = doc.chave === atual;
                 const v = visualDoDocumento(doc);
+                const quando = doc.pendente
+                    ? undefined
+                    : [
+                          formatarData(doc.dataEmissao, i18n.language),
+                          doc.valorTotal !== undefined ? formatarMoeda(doc.valorTotal, i18n.language) : undefined,
+                      ]
+                          .filter(Boolean)
+                          .join(' · ');
                 return (
                     <li
                         key={doc.chave}
@@ -73,11 +81,8 @@ export function CadeiaDocumentos({
                                         </Link>
                                     )}
                                     {ehAtual && <span className="text-xs text-primary">{t('documentos.detalhe.este')}</span>}
-                                    {!doc.pendente && (
-                                        <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                                            {formatarData(doc.dataEmissao, i18n.language)}
-                                            {doc.valorTotal !== undefined && ` · ${formatarMoeda(doc.valorTotal, i18n.language)}`}
-                                        </span>
+                                    {quando && (
+                                        <span className="ml-auto hidden text-xs tabular-nums text-muted-foreground sm:inline">{quando}</span>
                                     )}
                                 </div>
                                 {doc.pendente ? (
@@ -90,7 +95,13 @@ export function CadeiaDocumentos({
                                         )}
                                     </div>
                                 ) : (
-                                    doc.emitente && <p className="mt-0.5 truncate text-xs text-muted-foreground">{doc.emitente.razaoSocial}</p>
+                                    <>
+                                        {doc.emitente && (
+                                            <p className="mt-0.5 truncate text-xs text-muted-foreground">{doc.emitente.razaoSocial}</p>
+                                        )}
+                                        {/* No celular a data e o valor descem para uma linha só deles. */}
+                                        {quando && <p className="mt-0.5 text-xs tabular-nums text-muted-foreground sm:hidden">{quando}</p>}
+                                    </>
                                 )}
                                 {saindo.length > 0 && (
                                     <ul className="mt-1.5 space-y-0.5">

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { parseNFe, type RawDataNode } from '@notagrafo/core';
+import { lerDocumento, parseNFe, type RawDataNode } from '@notagrafo/core';
 import { makeFakeDriver } from './__test-helpers__/fake-driver.js';
 import { mergeInvoice, type InvoiceToPersist } from './nf.repository.js';
 
@@ -49,6 +49,24 @@ describe('mergeInvoice (unit, driver fake)', () => {
         expect((setNF.params.dados as { dataEmissao: unknown }).dataEmissao).toEqual(expect.any(String));
         // a sessão foi fechada
         expect(fake.sessionsClosed).toBe(1);
+    });
+
+    it('guarda a data como veio no XML quando recebe o documento do modelo comum', async () => {
+        const { driver, runs } = makeFakeDriver(() => []);
+        const dados = payload();
+        const xml = readFileSync(join(FIXTURES, 'nfe-valida-v4.00.xml'), 'utf8');
+        const documento = lerDocumento(xml);
+        await mergeInvoice(driver, { ...dados, documento });
+        const setNF = runs.find((r) => r.cypher.includes('MERGE (nf:Documento'))!;
+        const gravados = setNF.params.dados as { dataEmissao: string; dataEmissaoOriginal?: string };
+        expect(gravados.dataEmissaoOriginal).toBe(documento.dataEmissao);
+        expect(gravados.dataEmissao).toBe(new Date(documento.dataEmissao).toISOString());
+
+        // sem o documento, nada muda no que era gravado
+        const semDoc = makeFakeDriver(() => []);
+        await mergeInvoice(semDoc.driver, dados);
+        const antigo = semDoc.runs.find((r) => r.cypher.includes('MERGE (nf:Documento'))!;
+        expect(antigo.params.dados).not.toHaveProperty('dataEmissaoOriginal');
     });
 
     it('grava destinatário e a relação DESTINADA_A quando presente', async () => {
