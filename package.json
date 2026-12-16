@@ -32,7 +32,6 @@
     "demo": "docker compose --profile app --profile demo up --build"
   },
   "devDependencies": {
-    "@testcontainers/minio": "^12.0.3",
     "@testcontainers/neo4j": "^12.0.3",
     "@testcontainers/redis": "^12.0.3",
     "@types/node": "^26.0.1",

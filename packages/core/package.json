@@ -1,7 +1,7 @@
 {
   "name": "@notagrafo/core",
   "version": "0.2.0",
-  "description": "Core domain for notagrafo: NFe v4.00 types, parser, XSD validator and fiscal catalogs (NCM/CFOP).",
+  "description": "Core domain for notagrafo: NF-e, NFC-e, CT-e, MDF-e and NFS-e parsing, links between documents, XSD validator and fiscal catalogs (NCM/CFOP).",
   "license": "MIT",
   "author": "Felipe Sauer",
   "homepage": "https://github.com/felipesauer/notagrafo/tree/main/packages/core#readme",
@@ -24,6 +24,10 @@
     "./lgpd": {
       "types": "./dist/utils/lgpd.utils.d.ts",
       "default": "./dist/utils/lgpd.utils.js"
+    },
+    "./documentos": {
+      "types": "./dist/documents/index.d.ts",
+      "default": "./dist/documents/index.js"
     }
   },
   "files": [

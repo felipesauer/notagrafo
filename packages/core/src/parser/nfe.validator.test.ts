@@ -24,6 +24,16 @@ describe('validateNFe', () => {
         },
     );
 
+    it.each([
+        'documentos/nfe-1042-venda.xml',
+        'documentos/nfe-1088-devolucao.xml',
+        'documentos/nfce-20417-consumidor.xml',
+    ])('aceita o envelope nfeProc e valida o NFe de dentro (%s)', (nome) => {
+        const result = validateNFe(fixture(nome));
+        expect(result.errors).toEqual([]);
+        expect(result.valid).toBe(true);
+    });
+
     it('rejeita uma NFe v4.00 que viola o schema (sem natOp obrigatório)', () => {
         const result = validateNFe(fixture('nfe-invalida-schema.xml'));
         expect(result.valid).toBe(false);

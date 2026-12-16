@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseNFe, NFeParseError } from './nfe.parser.js';
+import { parseNFe, parseNFeTree, NFeParseError } from './nfe.parser.js';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', '__fixtures__');
 const fixture = (name: string): string => readFileSync(join(FIXTURES, name), 'utf8');
@@ -270,5 +270,28 @@ describe('parseNFe', () => {
             expect('vCBS' in totais).toBe(false);
             expect('vIS' in totais).toBe(false);
         });
+    });
+});
+
+describe('parseNFeTree', () => {
+    it('aceita a árvore já lida, com det como objeto único', () => {
+        const tree = {
+            NFe: {
+                infNFe: {
+                    '@_Id': 'NFe35200114200166000187550010000000071234567890',
+                    ide: { nNF: '7', serie: '1', dhEmi: '2026-06-26T10:00:00-03:00' },
+                    emit: { CNPJ: '14200166000187', xNome: 'Emitente' },
+                    det: { '@_nItem': '1', prod: { cProd: 'P1', xProd: 'Item', NCM: '61091000', CFOP: '5102' } },
+                },
+            },
+        };
+        const nf = parseNFeTree(tree, IMPORTADO_EM);
+        expect(nf.itens).toHaveLength(1);
+        expect(nf.itens[0]?.produto.codigo).toBe('P1');
+    });
+
+    it('lança NFeParseError para uma árvore que não é NF-e', () => {
+        expect(() => parseNFeTree('texto', IMPORTADO_EM)).toThrow(NFeParseError);
+        expect(() => parseNFeTree({ NFe: { infNFe: { '@_Id': 'NFe1' } } }, IMPORTADO_EM)).toThrow(NFeParseError);
     });
 });

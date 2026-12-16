@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cteProc xmlns="http://www.portalfiscal.inf.br/cte" versao="4.00">
+  <CTe xmlns="http://www.portalfiscal.inf.br/cte">
+    <infCte versao="4.00" Id="CTe51261223456789000195570010000000031300000010">
+      <ide>
+        <cUF>51</cUF>
+        <cCT>30000001</cCT>
+        <CFOP>5353</CFOP>
+        <natOp>PRESTACAO DE SERVICO DE TRANSPORTE</natOp>
+        <mod>57</mod>
+        <serie>1</serie>
+        <nCT>3</nCT>
+        <dhEmi>2026-12-01T10:05:00-04:00</dhEmi>
+        <tpImp>1</tpImp>
+        <tpEmis>1</tpEmis>
+        <cDV>0</cDV>
+        <tpAmb>2</tpAmb>
+        <tpCTe>0</tpCTe>
+        <procEmi>0</procEmi>
+        <verProc>notagrafo-demo</verProc>
+        <cMunEnv>5103403</cMunEnv>
+        <xMunEnv>Cuiaba</xMunEnv>
+        <UFEnv>MT</UFEnv>
+        <modal>01</modal>
+        <tpServ>0</tpServ>
+        <cMunIni>5103403</cMunIni>
+        <xMunIni>Cuiaba</xMunIni>
+        <UFIni>MT</UFIni>
+        <cMunFim>5107925</cMunFim>
+        <xMunFim>Sorriso</xMunFim>
+        <UFFim>MT</UFFim>
+        <retira>1</retira>
+        <indIEToma>1</indIEToma>
+        <toma3>
+          <toma>0</toma>
+        </toma3>
+      </ide>
+      <emit>
+        <CNPJ>23456789000195</CNPJ>
+        <IE>133456789</IE>
+        <xNome>Rapido MT Transportes LTDA</xNome>
+        <enderEmit>
+          <xLgr>Av Fernando Correa da Costa</xLgr>
+          <nro>3300</nro>
+          <xBairro>Coxipo</xBairro>
+          <cMun>5103403</cMun>
+          <xMun>Cuiaba</xMun>
+          <CEP>78080000</CEP>
+          <UF>MT</UF>
+        </enderEmit>
+        <CRT>3</CRT>
+      </emit>
+      <rem>
+        <CNPJ>12345678000195</CNPJ>
+        <IE>131234567</IE>
+        <xNome>Agro Sementes Cuiaba LTDA</xNome>
+        <enderReme>
+          <xLgr>Av Historiador Rubens de Mendonca</xLgr>
+          <nro>1200</nro>
+          <xBairro>Bosque da Saude</xBairro>
+          <cMun>5103403</cMun>
+          <xMun>Cuiaba</xMun>
+          <CEP>78050000</CEP>
+          <UF>MT</UF>
+        </enderReme>
+      </rem>
+      <dest>
+        <CNPJ>45678912000155</CNPJ>
+        <IE>132345678</IE>
+        <xNome>Fazenda Boa Vista LTDA</xNome>
+        <enderDest>
+          <xLgr>Rodovia BR 163</xLgr>
+          <nro>KM 742</nro>
+          <xBairro>Zona Rural</xBairro>
+          <cMun>5107925</cMun>
+          <xMun>Sorriso</xMun>
+          <CEP>78890000</CEP>
+          <UF>MT</UF>
+        </enderDest>
+      </dest>
+      <vPrest>
+        <vTPrest>1250.00</vTPrest>
+        <vRec>1250.00</vRec>
+        <Comp>
+          <xNome>FRETE PESO</xNome>
+          <vComp>1250.00</vComp>
+        </Comp>
+      </vPrest>
+      <imp>
+        <ICMS>
+          <ICMS00>
+            <CST>00</CST>
+            <vBC>1250.00</vBC>
+            <pICMS>12.00</pICMS>
+            <vICMS>150.00</vICMS>
+          </ICMS00>
+        </ICMS>
+      </imp>
+      <infCTeNorm>
+        <infCarga>
+          <vCarga>17700.00</vCarga>
+          <proPred>Sementes</proPred>
+          <infQ>
+            <cUnid>01</cUnid>
+            <tpMed>PESO BRUTO</tpMed>
+            <qCarga>2150.0000</qCarga>
+          </infQ>
+        </infCarga>
+        <infDoc>
+          <infNFe>
+            <chave>51261212345678000195550010000010421104200015</chave>
+          </infNFe>
+          <infNFe>
+            <chave>51261212345678000195550010000010431104300017</chave>
+          </infNFe>
+        </infDoc>
+        <infModal versaoModal="4.00">
+          <rodo>
+            <RNTRC>12345678</RNTRC>
+          </rodo>
+        </infModal>
+      </infCTeNorm>
+    </infCte>
+  </CTe>
+  <protCTe versao="4.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <chCTe>51261223456789000195570010000000031300000010</chCTe>
+      <dhRecbto>2026-12-01T10:05:30-04:00</dhRecbto>
+      <nProt>151260000000003</nProt>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado o uso do CT-e</xMotivo>
+    </infProt>
+  </protCTe>
+</cteProc>

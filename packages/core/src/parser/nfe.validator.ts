@@ -39,9 +39,25 @@ function extractVersion(doc: Document): string | null {
     return versao ?? null;
 }
 
+const SAFE_PARSE = { noent: false, dtdload: false, dtdvalid: false, nonet: true, huge: false } as const;
+
+/**
+ * O XML que o contribuinte baixa costuma vir no envelope de autorização
+ * (nfeProc com NFe + protNFe), que o XSD da NF-e não declara como raiz. Nesse
+ * caso validamos só o NFe de dentro, que é o documento assinado.
+ */
+function unwrapNfeProc(doc: Document): Document {
+    const root = doc.root();
+    if (root?.name() !== 'nfeProc') return doc;
+    const nfe = doc.get('/*[local-name()="nfeProc"]/*[local-name()="NFe"]');
+    if (!nfe) return doc;
+    return parseXml(nfe.toString(), SAFE_PARSE);
+}
+
 /**
  * Valida um XML de NFe contra o XSD oficial da SEFAZ da sua versão declarada
- * (`infNFe/@versao`), via libxmljs2. Não reimplementa as regras do XSD
+ * (`infNFe/@versao`), via libxmljs2. Aceita o NFe puro ou o envelope nfeProc.
+ * Não reimplementa as regras do XSD
  * (regra 2 da seção 6 do 01 schema dados.md).
  *
  * @throws {XmlMalformadoError} se o XML não for bem-formado ou não declarar versão.
@@ -57,7 +73,8 @@ export function validateNFe(xml: string): ValidationResult {
         // versão atual do libxml2 já é segura por default (verificado: entity loop
         // detectado, DTD externo não buscado) — isto trava o comportamento para não
         // depender do default da lib. NFe não usa DTD/entidades (NOTA-204).
-        doc = parseXml(xml, { noent: false, dtdload: false, dtdvalid: false, nonet: true, huge: false });
+        doc = parseXml(xml, SAFE_PARSE);
+        doc = unwrapNfeProc(doc);
     } catch (err) {
         throw new XmlMalformadoError(
             `XML mal-formado: ${err instanceof Error ? err.message : String(err)}`,

@@ -60,7 +60,7 @@ jobs:
       - run: pnpm --filter @notagrafo/core build
       - run: pnpm --filter @notagrafo/graph build
       - run: pnpm --filter @notagrafo/worker build
-      # Testcontainers sobe Neo4j, Redis e MinIO automaticamente
+      # Testcontainers sobe Neo4j, Redis e um servidor S3 (S3Mock) automaticamente
       - run: pnpm test:integration
         env:
           TESTCONTAINERS_RYUK_DISABLED: true
