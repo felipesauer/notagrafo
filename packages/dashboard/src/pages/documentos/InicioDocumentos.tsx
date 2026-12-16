@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Coins, FileStack, FileUp, Link2, Sparkles, Unlink } from 'lucide-react';
 import { toast } from 'sonner';
-import { TIPOS_DOCUMENTO, type CadeiaDocumento } from '@notagrafo/core/documentos';
+import { TIPOS_DOCUMENTO, TIPOS_LIGACAO, type CadeiaDocumento } from '@notagrafo/core/documentos';
 import { KpiCard } from '../../components/KpiCard.js';
 import { PageHeader } from '../../components/PageHeader.js';
 import { EmptyState, InlineError, LoadingSkeleton } from '../../components/shared.js';
@@ -21,7 +21,7 @@ import {
     useResumoDocumentos,
 } from '../../dados/hooks.js';
 import { MODO_LOCAL } from '../../dados/modo.js';
-import { formatarMoedaCurta, VISUAL_DO_TIPO } from '../../lib/documentos.js';
+import { COR_DA_LIGACAO, formatarMoedaCurta, VISUAL_DO_TIPO } from '../../lib/documentos.js';
 
 /** O documento importado com mais ligações: o ponto de partida mais interessante. */
 export function documentoEmDestaque(grafo: CadeiaDocumento | undefined): string | undefined {
@@ -155,7 +155,7 @@ export function InicioDocumentosPage(): JSX.Element {
                             <CardHeader>
                                 <CardTitle>{t('documentos.porTipo.titulo')}</CardTitle>
                             </CardHeader>
-                            <CardContent className="space-y-3">
+                            <CardContent className="flex flex-1 flex-col gap-3">
                                 {TIPOS_DOCUMENTO.map((tipo) => {
                                     const n = r?.porTipo[tipo] ?? 0;
                                     const v = VISUAL_DO_TIPO[tipo];
@@ -169,7 +169,12 @@ export function InicioDocumentosPage(): JSX.Element {
                                         >
                                             <div className="flex items-center justify-between text-sm">
                                                 <span className="font-medium group-hover:text-primary">{v.rotulo}</span>
-                                                <span className="tabular-nums text-muted-foreground">{n}</span>
+                                                <span className="tabular-nums text-muted-foreground">
+                                                    {n}
+                                                    {n > 0 && r && r.valorPorTipo[tipo] > 0 && (
+                                                        <span className="text-xs"> · {formatarMoedaCurta(r.valorPorTipo[tipo], i18n.language)}</span>
+                                                    )}
+                                                </span>
                                             </div>
                                             <div className="h-2 overflow-hidden rounded-full bg-muted">
                                                 <div
@@ -184,6 +189,31 @@ export function InicioDocumentosPage(): JSX.Element {
                                     <p className="pt-1 text-xs text-muted-foreground">
                                         {t('documentos.porTipo.pendentes', { count: r?.pendentes ?? 0 })}
                                     </p>
+                                )}
+                                {ligacoes > 0 && r && (
+                                    <div className="mt-auto border-t pt-3" data-testid="ligacoes-por-tipo">
+                                        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                                            {t('documentos.porTipo.ligacoes')}
+                                        </p>
+                                        <ul className="flex flex-wrap gap-2">
+                                            {TIPOS_LIGACAO.filter((tipo) => r.ligacoes[tipo] > 0).map((tipo) => (
+                                                <li key={tipo}>
+                                                    <Link
+                                                        to={'/links' as string}
+                                                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs hover:bg-muted/50"
+                                                    >
+                                                        <span
+                                                            aria-hidden
+                                                            className="size-2 rounded-full"
+                                                            style={{ backgroundColor: COR_DA_LIGACAO[tipo] }}
+                                                        />
+                                                        {t(`documentos.ligacao.nome.${tipo}`)}
+                                                        <span className="tabular-nums text-muted-foreground">{r.ligacoes[tipo]}</span>
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
                                 )}
                             </CardContent>
                         </Card>

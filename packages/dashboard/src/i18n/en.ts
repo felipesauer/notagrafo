@@ -332,6 +332,7 @@ export const en = {
         },
         porTipo: {
             titulo: 'By document type',
+            ligacoes: 'Links by type',
             pendentes_one: 'Plus {{count}} referenced document not imported yet.',
             pendentes_other: 'Plus {{count}} referenced documents not imported yet.',
         },
