@@ -32,7 +32,7 @@ async function irPeloMenu(page: Page, nome: RegExp): Promise<void> {
 
 test.describe('painel local (demo do GitHub Pages)', () => {
     test.beforeEach(async ({ page }) => {
-        await page.goto('/');
+        await page.goto('./');
         await page.evaluate(() => localStorage.clear());
         await page.reload();
     });
@@ -117,11 +117,21 @@ test.describe('painel local (demo do GitHub Pages)', () => {
         await capturar(page, info, '07-ligacoes-selecionado');
     });
 
+    test('publica llms.txt e llms-full.txt junto da demo', async ({ request }) => {
+        test.skip(!process.env.CI, 'gerados só no build da demo');
+        const indice = await request.get('llms.txt');
+        expect(indice.ok()).toBe(true);
+        expect(await indice.text()).toMatch(/^# notagrafo\n/);
+        const completo = await request.get('llms-full.txt');
+        expect(completo.ok()).toBe(true);
+        expect(await completo.text()).toContain('<!-- README.md -->');
+    });
+
     test('rotas do servidor voltam ao início e limpar apaga tudo', async ({ page }, info) => {
-        await page.goto('/explore');
-        await expect(page).toHaveURL(/\/$/);
-        await page.goto('/login');
-        await expect(page).toHaveURL(/\/$/);
+        await page.goto('explore');
+        await expect(page).toHaveURL(/\/notagrafo\/$|:4173\/$/);
+        await page.goto('login');
+        await expect(page).toHaveURL(/\/notagrafo\/$|:4173\/$/);
 
         await page.getByRole('button', { name: 'Carregar exemplos' }).first().click();
         await expect(page.getByTestId('kpi-card').first()).toContainText('7');

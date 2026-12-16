@@ -1,0 +1,54 @@
+name: Demo no GitHub Pages
+
+# Publica o painel no modo local (sem API nem banco, dados no localStorage)
+# junto com llms.txt e llms-full.txt. Precisa do GitHub Pages ligado no
+# repositório com a origem "GitHub Actions" (Settings > Pages).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @notagrafo/core build
+      - run: pnpm --filter @notagrafo/dashboard build
+        env:
+          VITE_MODO: local
+          VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+      # O Pages não conhece as rotas do painel: qualquer caminho desconhecido
+      # cai no 404.html, que é o próprio app e resolve a rota no navegador.
+      - run: cp packages/dashboard/dist/index.html packages/dashboard/dist/404.html
+      - run: node scripts/gerar-llms.mjs packages/dashboard/dist "${{ steps.pages.outputs.base_url }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: packages/dashboard/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -230,7 +230,9 @@ export function parseSearch(searchStr: string): Record<string, unknown> {
     return out;
 }
 
-export const router = createRouter({ routeTree, stringifySearch, parseSearch });
+// basepath acompanha o `base` do Vite, para as rotas funcionarem também na demo
+// servida em uma subpasta (GitHub Pages).
+export const router = createRouter({ routeTree, stringifySearch, parseSearch, basepath: import.meta.env.BASE_URL });
 
 declare module '@tanstack/react-router' {
     interface Register {

@@ -60,7 +60,7 @@ export function RegisterPage(): JSX.Element {
         <main className="grid min-h-svh place-items-center bg-muted/30 p-4">
             <Card className="w-full max-w-sm">
                 <CardHeader className="items-center text-center">
-                    <img src="/notagrafo-logo.png" alt="notagrafo" className="mx-auto mb-1 h-11 w-auto" />
+                    <img src={`${import.meta.env.BASE_URL}notagrafo-logo.png`} alt="notagrafo" className="mx-auto mb-1 h-11 w-auto" />
                     <CardTitle className="sr-only">notagrafo</CardTitle>
                     <CardDescription>{t('cadastro.titulo')}</CardDescription>
                 </CardHeader>
