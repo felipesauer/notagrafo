@@ -41,6 +41,13 @@ describe('resumoDoNo', () => {
         expect(resumoDoNo(null)).toEqual({ chave: '', pendente: false });
     });
 
+    it('mostra a data como veio no XML quando o nó a guarda', () => {
+        const no = fakeNode({ chave: CTE, dataEmissao: '2026-12-02T03:15:00.000Z', dataEmissaoOriginal: '2026-12-01T23:15:00-04:00' });
+        expect(resumoDoNo(no).dataEmissao).toBe('2026-12-01T23:15:00-04:00');
+        // nós antigos, sem a original, seguem com a data em UTC
+        expect(resumoDoNo(fakeNode({ chave: CTE, dataEmissao: '2026-12-02T03:15:00.000Z' })).dataEmissao).toBe('2026-12-02T03:15:00.000Z');
+    });
+
     it('valor em texto vira número', () => {
         expect(resumoDoNo(fakeNode({ chave: 'x', valorTotal: '12.5' })).valorTotal).toBe(12.5);
     });
@@ -180,6 +187,15 @@ describe('getGrafoDocumentos (unit)', () => {
         expect(g.nos.map((n) => [n.chave, n.pendente])).toEqual([[CTE, false], [NFE, true]]);
         expect(g.arestas).toEqual([{ origem: CTE, destino: NFE, tipo: 'transporta' }]);
         expect((fake.runs[0]!.params as { limite: { toNumber(): number } }).limite.toNumber()).toBe(1000);
+    });
+
+    it('busca os vizinhos a partir de cada recente e deixa os sem data por último', async () => {
+        const fake = makeFakeDriver(() => []);
+        await getGrafoDocumentos(fake.driver);
+        const cypher = fake.runs[0]!.cypher;
+        expect(cypher).toContain('UNWIND recentes AS r');
+        expect(cypher).toContain('OPTIONAL MATCH (r)-[');
+        expect(cypher).toContain('ORDER BY doc.dataEmissao IS NULL, doc.dataEmissao DESC');
     });
 
     it.each([

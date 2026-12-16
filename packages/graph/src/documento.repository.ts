@@ -65,6 +65,8 @@ export function propriedadesDoDocumento(doc: DocumentoFiscal): Record<string, Es
         serie: doc.serie,
         // Em UTC, como a NF-e (nf.repository), para a ordenação por data funcionar entre tipos.
         dataEmissao: dataEmUtc(doc.dataEmissao),
+        // Como veio no XML, com o fuso de quem emitiu, para mostrar a data e a hora locais.
+        dataEmissaoOriginal: doc.dataEmissao,
         valorTotal: doc.valorTotal,
     };
     switch (doc.tipo) {

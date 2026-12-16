@@ -127,7 +127,15 @@ export async function mergeInvoice(driver: Driver, data: InvoiceToPersist): Prom
                  SET nf:NotaFiscal:${tipoDocumento === 'nfce' ? 'NFCe' : 'NFe'}
                  SET nf += $dados, nf.chaveAcesso = $chave, nf.tipoDocumento = $tipoDocumento
                  REMOVE nf.pendente`,
-                { chave: nota.chaveAcesso, dados: serializeInvoice(nota, totais), tipoDocumento },
+                {
+                    chave: nota.chaveAcesso,
+                    dados: {
+                        ...serializeInvoice(nota, totais),
+                        // Data como veio no XML (com o fuso de quem emitiu), para exibir.
+                        ...(data.documento ? { dataEmissaoOriginal: data.documento.dataEmissao } : {}),
+                    },
+                    tipoDocumento,
+                },
             );
 
             // 4. RawData — reconciliado pela NF (MERGE da relação evita duplicar em reprocesso)

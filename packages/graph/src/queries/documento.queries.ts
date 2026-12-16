@@ -75,7 +75,8 @@ export function resumoDoNo(doc: NoNeo, emit: NoNeo = null, dest: NoNeo = null): 
     const tipo = texto(p.tipoDocumento) as TipoDocumento | undefined;
     const numero = texto(p.numero);
     const serie = texto(p.serie);
-    const dataEmissao = texto(p.dataEmissao);
+    // A data como veio no XML, com o fuso de quem emitiu; dataEmissao (UTC) é só para ordenar.
+    const dataEmissao = texto(p.dataEmissaoOriginal) ?? texto(p.dataEmissao);
     const e = empresa(emit);
     const d = empresa(dest);
     return {
@@ -135,7 +136,7 @@ export async function listDocumentos(
         const res = await session.run(
             `${base}
              WITH DISTINCT doc, emit, dest
-             ORDER BY doc.dataEmissao DESC, doc.chave DESC
+             ORDER BY doc.dataEmissao IS NULL, doc.dataEmissao DESC, doc.chave DESC
              SKIP $skip LIMIT $limit
              RETURN doc, emit, dest, COUNT { (doc)-[:${RELS}]-(:Documento) } AS ligacoes`,
             { ...params, skip: neo4j.int((pag - 1) * tam), limit: neo4j.int(tam) },
@@ -253,10 +254,10 @@ export async function getGrafoDocumentos(driver: Driver, limite = GRAFO_LIMITE_P
         const res = await session.run(
             `MATCH (doc:Documento)
              WHERE coalesce(doc.pendente, false) = false
-             WITH doc ORDER BY doc.dataEmissao DESC, doc.chave DESC LIMIT $limite
+             WITH doc ORDER BY doc.dataEmissao IS NULL, doc.dataEmissao DESC, doc.chave DESC LIMIT $limite
              WITH collect(doc) AS recentes
-             OPTIONAL MATCH (r:Documento)-[:${RELS}]-(vizinho:Documento)
-             WHERE r IN recentes
+             UNWIND recentes AS r
+             OPTIONAL MATCH (r)-[:${RELS}]-(vizinho:Documento)
              WITH recentes, collect(DISTINCT vizinho) AS vizinhos
              WITH recentes + [v IN vizinhos WHERE NOT v IN recentes] AS docs
              UNWIND docs AS doc

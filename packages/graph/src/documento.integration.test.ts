@@ -226,4 +226,27 @@ describe('documentos e ligações no grafo (integration, Neo4j real)', () => {
         expect(await contar('MATCH (n:NotaFiscal {chaveAcesso: $c}) RETURN count(n) AS n', { c: K.nfe1043 })).toBe(1);
         expect((await getDocumento(driver, K.nfe1043))!.pendente).toBe(false);
     });
+
+    it('migração de dados: data com fuso vira UTC e a original fica guardada', async () => {
+        await consulta(
+            `CREATE (:Documento {chave: 'a', tipoDocumento: 'cte', dataEmissao: '2026-12-01T22:00:00-04:00'})
+             CREATE (:Documento {chave: 'b', tipoDocumento: 'mdfe', dataEmissao: '2026-12-01T23:05:07.25-03:00'})
+             CREATE (:Documento {chave: 'c', tipoDocumento: 'nfe', dataEmissao: '2026-12-01T12:00:00.000Z'})
+             CREATE (:Documento {chave: 'd', tipoDocumento: 'nfse', dataEmissao: 'ontem'})`,
+        );
+        await runMigrations(driver);
+        // de novo: não muda nada
+        await runMigrations(driver);
+
+        const linhas = await consulta(
+            `MATCH (n:Documento) WHERE n.chave IN ['a', 'b', 'c', 'd']
+             RETURN n.chave AS chave, n.dataEmissao AS utc, n.dataEmissaoOriginal AS original ORDER BY chave`,
+        );
+        expect(linhas).toEqual([
+            { chave: 'a', utc: '2026-12-02T02:00:00.000Z', original: '2026-12-01T22:00:00-04:00' },
+            { chave: 'b', utc: '2026-12-02T02:05:07.250Z', original: '2026-12-01T23:05:07.25-03:00' },
+            { chave: 'c', utc: '2026-12-01T12:00:00.000Z', original: null },
+            { chave: 'd', utc: 'ontem', original: null },
+        ]);
+    });
 });
