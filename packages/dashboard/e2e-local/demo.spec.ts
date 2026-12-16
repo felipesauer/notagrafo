@@ -12,10 +12,6 @@ async function capturar(page: Page, info: TestInfo, nome: string): Promise<void>
         await page.waitForTimeout(300);
     }
     await page.screenshot({ path: info.outputPath(`${nome}.png`), fullPage: true });
-    // Cópia leve para revisão rápida pelo log do CI (só quando pedido).
-    if (process.env.CAPTURAS_NO_LOG) {
-        await page.screenshot({ path: `test-results-local/log/${info.project.name}-${nome}.jpg`, fullPage: true, type: 'jpeg', quality: 55 });
-    }
     if (tamanho) await page.setViewportSize(tamanho);
 }
 
@@ -148,41 +144,3 @@ test.describe('painel local (demo do GitHub Pages)', () => {
     });
 });
 
-// Temporário: gera as imagens do README e do social preview pelo log do CI.
-test.describe('capturas para o README', () => {
-    test.skip(!process.env.CAPTURAS_NO_LOG, 'só quando o CI pede as capturas no log');
-
-    test('telas em 1280x800', async ({ page }, info) => {
-        test.skip(info.project.name !== 'desktop', 'só no computador');
-        await page.setViewportSize({ width: 1280, height: 800 });
-        await page.goto('./');
-        await page.evaluate(() => localStorage.clear());
-        await page.reload();
-        await page.getByRole('button', { name: 'Carregar exemplos' }).first().click();
-        await expect(page.getByTestId('kpi-card').first()).toContainText('7');
-        await expect(page.getByText('7 exemplos carregados.')).toBeHidden({ timeout: 15_000 });
-
-        const guardar = async (nome: string) => {
-            await page.mouse.move(0, 0);
-            await page.waitForTimeout(1200);
-            await page.screenshot({ path: `test-results-local/log/readme-${nome}.png` });
-        };
-
-        await guardar('inicio');
-
-        await page.goto('./documents/51261212345678000195550010000010421104200015');
-        await expect(page.getByTestId('cadeia-documentos')).toContainText('CT-e 3');
-        await guardar('documento');
-
-        await page.goto('./links');
-        await expect(page.locator('.react-flow__node')).toHaveCount(7);
-        await page.locator('.react-flow__node').filter({ hasText: 'CT-e 3' }).click();
-        await expect(page.getByTestId('painel-selecionado')).toContainText('CT-e 3');
-        await guardar('ligacoes');
-
-        await page.setViewportSize({ width: 1280, height: 640 });
-        await page.goto('./links');
-        await expect(page.locator('.react-flow__node')).toHaveCount(7);
-        await guardar('social');
-    });
-});
