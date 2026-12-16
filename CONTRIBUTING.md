@@ -5,7 +5,7 @@ testes, o padrão de commits e o fluxo de Pull Request.
 
 ## Pré-requisitos
 
-- **Node.js 20+** e **pnpm** (`corepack enable`)
+- **Node.js 22+** e **pnpm** (`corepack enable`)
 - **Docker** e **Docker Compose** (para testes de integração/e2e e o stack local)
 
 ## Setup local
@@ -16,10 +16,7 @@ cd notagrafo
 pnpm install
 cp .env.example .env
 
-# Sobe a infraestrutura (redis, neo4j, minio, mailpit)
-docker compose up -d
-
-# Desenvolvimento (API + worker + dashboard)
+# Sobe a infraestrutura (redis, neo4j, mailpit), compila as libs e roda API, worker e painel
 pnpm dev
 ```
 
@@ -33,9 +30,13 @@ pacote, caminhos relativos.
 pnpm lint               # ESLint (no-explicit-any é erro fora de testes)
 pnpm typecheck          # tsc --noEmit
 pnpm test:unit          # Vitest (unitários, sem dependências externas)
-pnpm test:integration   # Testcontainers sobe Neo4j/Redis/MinIO reais
+pnpm test:integration   # Testcontainers sobe Neo4j, Redis e S3Mock reais
 pnpm test:e2e           # Playwright contra o docker compose (profile app)
+pnpm test:e2e:local     # Playwright contra o painel local (VITE_MODO=local) compilado
 ```
+
+Mais detalhes sobre cada modo de execução e as variáveis de ambiente em
+[docs/desenvolvimento.md](docs/desenvolvimento.md).
 
 > Os testes de integração exigem Docker rodando. Em CI, use
 > `TESTCONTAINERS_RYUK_DISABLED=true`.

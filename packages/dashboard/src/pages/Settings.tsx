@@ -137,14 +137,6 @@ export function SettingsPage(): JSX.Element {
                         ) : null}
                     </CardContent>
                 </Card>
-
-                {/* Sobre / armazenamento */}
-                <Card className="py-4">
-                    <CardHeader className="px-4 pb-0"><CardTitle className="text-base">{t('config.sobre')}</CardTitle></CardHeader>
-                    <CardContent className="px-4 text-sm text-muted-foreground">
-                        {t('config.armazenamento')}: <span className="font-mono text-foreground">minio</span>
-                    </CardContent>
-                </Card>
             </div>
         </PageContainer>
     );

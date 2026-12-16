@@ -15,8 +15,11 @@ describe('createXmlStorage (unit)', () => {
         expect(s).toBeInstanceOf(S3XmlStorage);
     });
 
-    it('driver minio (default) → S3XmlStorage', () => {
-        expect(createXmlStorage({})).toBeInstanceOf(S3XmlStorage);
+    it('sem driver usa o local, como o .env.example', () => {
+        expect(createXmlStorage({})).toBeInstanceOf(LocalXmlStorage);
+    });
+
+    it('driver minio (qualquer servidor S3 compatível) → S3XmlStorage', () => {
         expect(createXmlStorage({ XML_STORAGE_DRIVER: 'minio' })).toBeInstanceOf(S3XmlStorage);
     });
 
