@@ -11,13 +11,15 @@ do build pela variável `VITE_MODO`.
 | Importação | um ou vários XMLs | XML avulso ou ZIP em lote |
 | Login | não tem | JWT (pode ser desligado em desenvolvimento) |
 
-As duas versões mostram as mesmas telas de documentos. A troca acontece numa camada só
+As duas versões mostram as telas Documentos, Detalhe do documento e Ligações. O Início muda: no
+painel local é o Início dos documentos, descrito abaixo; com servidor é a Visão geral com os
+indicadores de BI das NF-e. A troca acontece numa camada só
 (`src/dados/`): a fonte local e a fonte do servidor implementam a mesma interface, então as telas não
 sabem de onde vêm os dados.
 
-## Telas de documentos (nos dois modos)
+## Telas de documentos
 
-### Início
+### Início (painel local)
 
 - Quatro números no topo: documentos importados, valor em notas (NF-e, NFC-e e NFS-e), ligações e
   documentos pendentes. O frete do CT-e e a carga do MDF-e ficam fora da soma, porque repetiriam o
@@ -59,7 +61,7 @@ sabem de onde vêm os dados.
 
 ## Telas que só existem com servidor
 
-- **Visão geral (Início com servidor):** indicadores de BI das NF-e, volume e valor por período,
+- **Visão geral (o Início com servidor):** indicadores de BI das NF-e, volume e valor por período,
   composição tributária, maiores fornecedores e distribuição por UF.
 - **Explorador:** NF-e, empresas, produtos, impostos e rede comercial, com busca, filtros avançados e
   prévia lateral.

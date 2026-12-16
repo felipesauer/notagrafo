@@ -84,8 +84,8 @@ Regras gerais:
 ## Cadeia de um documento
 
 A **cadeia** é tudo o que está ligado a um documento, direta ou indiretamente, nas duas direções.
-Na demo, a cadeia da NF-e 1042 traz o CT-e 3 (que a transporta), o MDF-e 51 (que manifesta o CT-e)
-e a NF-e 1088 (que a devolve).
+Na demo, a cadeia da NF-e 1042 traz o CT-e 3 (que a transporta), a NF-e 1043 (que viaja no mesmo
+CT-e), o MDF-e 51 (que manifesta o CT-e) e a NF-e 1088 (que a devolve).
 
 ```ts
 import { lerDocumento, montarGrafo, cadeiaDoDocumento, ligacoesDoDocumento } from '@notagrafo/core/documentos';

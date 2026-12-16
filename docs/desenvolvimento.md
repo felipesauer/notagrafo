@@ -112,6 +112,7 @@ A referência completa, comentada, está no [`.env.example`](../.env.example). A
 | `AUTH_SECRET`, `AUTH_JWT_EXPIRES_IN` | (troque), `7d` | assinatura e validade do JWT |
 | `EXPORT_TTL_HOURS` | `24` | validade dos arquivos exportados |
 | `LGPD_MASK_CPF` | `false` | pseudonimiza CPFs de MEI nos logs |
+| `VITE_LGPD_MASK_CPF` | `false` | pseudonimiza CPFs de MEI na tela do painel |
 | `OTEL_EXPORTER`, `OTEL_ENDPOINT` | `none` | `console`, `otlp` ou `none` |
 | `VITE_MODO` | servidor | `local` compila o painel sem servidor |
 | `VITE_BASE` | `/` | subpasta onde o painel é servido |
