@@ -99,7 +99,7 @@ A referência completa, comentada, está no [`.env.example`](../.env.example). A
 
 | Variável | Padrão | Para que serve |
 |---|---|---|
-| `DEMO`, `DEMO_NF_COUNT` | `false`, `500` | gerar NF-e fictícias no boot |
+| `DEMO`, `DEMO_NF_COUNT` | `false`, `500` | gerar NF-e fictícias no boot, com devoluções, os CT-e que as transportam e os MDF-e das viagens |
 | `DEMO_USER_EMAIL`, `DEMO_USER_SENHA` | `demo@notagrafo.local`, `demo1234` | usuário criado pelo seed |
 | `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` | `bolt://localhost:7687`, `neo4j`, `changeme` | conexão com o Neo4j |
 | `REDIS_URL` | `redis://localhost:6379` | fila BullMQ |

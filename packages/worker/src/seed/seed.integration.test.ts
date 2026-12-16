@@ -79,7 +79,7 @@ describe('seed de demo (pipeline real)', () => {
             if (i % 2 === 0) throw new TypeError(`boom #${i}`);
             return undefined;
         };
-        const r = await runSeed({ count: 6, seed: 7 }, { driver, storage, processFn });
+        const r = await runSeed({ count: 6, seed: 7, transportes: false }, { driver, storage, processFn });
         expect(r.geradas).toBe(6);
         expect(r.processadas).toBe(3);
         expect(r.falhas).toBe(3);
@@ -118,6 +118,15 @@ describe('seed de demo (pipeline real)', () => {
         try {
             const dev = await session.run('MATCH (:NotaFiscal)-[d:DEVOLVE]->(:NotaFiscal) RETURN count(d) AS c');
             expect(dev.records[0]!.get('c').toNumber()).toBeGreaterThanOrEqual(1);
+
+            // vendas transportadas por CT-e e CT-e manifestados por MDF-e, sem pendentes
+            const cadeia = await session.run(
+                `MATCH (m:MDFe)-[:MANIFESTA]->(c:CTe)-[:TRANSPORTA]->(nf:NotaFiscal)
+                 RETURN count(*) AS c, sum(CASE WHEN coalesce(nf.pendente, false) OR coalesce(c.pendente, false) THEN 1 ELSE 0 END) AS pend`,
+            );
+            expect(cadeia.records[0]!.get('c').toNumber()).toBeGreaterThanOrEqual(1);
+            expect(cadeia.records[0]!.get('pend').toNumber()).toBe(0);
+            expect(r.porTipo.cte).toBeGreaterThanOrEqual(1);
         } finally {
             await session.close();
         }

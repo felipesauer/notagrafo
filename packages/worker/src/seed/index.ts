@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import type { Driver } from 'neo4j-driver';
 import { getDriver, runMigrations } from '@notagrafo/graph';
-import { processNFe } from '../jobs/process-nfe.job.js';
+import { processDocumento } from '../jobs/process-documento.job.js';
 import { createXmlStorage } from '../storage/factory.js';
 import type { XmlStorage } from '../storage/xml.storage.js';
-import { generateNFe, makeRng } from './generator.js';
+import { generateCTe, generateMDFe, type GeneratedCTe } from './documentos.generator.js';
+import { generateNFe, makeRng, type GeneratedNFe } from './generator.js';
 
 /** Cria (idempotente) o usuário de demonstração usado no login do profile demo. */
 async function createDemoUser(driver: Driver): Promise<void> {
@@ -25,9 +26,16 @@ async function createDemoUser(driver: Driver): Promise<void> {
 }
 
 export interface SeedOptions {
+    /** Quantidade de NF-e. CT-e e MDF-e vêm a mais, ligados a elas. */
     count: number;
     seed?: number;
+    /** Gera CT-e e MDF-e ligados às vendas (padrão true). */
+    transportes?: boolean;
 }
+
+/** A cada quantas vendas sai um CT-e, e a cada quantos CT-e sai um MDF-e. */
+export const VENDAS_POR_CTE = 3;
+export const CTES_POR_MDFE = 2;
 
 /** Dependências injetáveis (testes). Em produção, derivadas do ambiente. */
 export interface SeedDeps {
@@ -37,7 +45,10 @@ export interface SeedDeps {
 }
 
 export interface SeedResult {
+    /** Total de documentos gerados (NF-e, CT-e e MDF-e). */
     geradas: number;
+    /** Documentos gerados por tipo. */
+    porTipo: { nfe: number; cte: number; mdfe: number };
     processadas: number;
     falhas: number;
     /** Mensagem do primeiro erro observado (null se não houve falha). */
@@ -47,14 +58,18 @@ export interface SeedResult {
 }
 
 /**
- * Gera `count` NFes fictícias e as processa pelo pipeline normal (validação XSD
- * → parse → grafo → storage), populando o grafo. Reproduzível pelo `seed`.
+ * Gera `count` NF-e fictícias e as processa pelo pipeline normal (validação XSD,
+ * leitura, grafo e storage). A cada sete notas sai uma devolução; a cada três
+ * vendas, um CT-e que as transporta; a cada dois CT-e, um MDF-e que os manifesta.
+ * Assim o grafo da demo tem cadeias venda, transporte e viagem. Reproduzível
+ * pelo `seed`.
  */
 export async function runSeed(opts: SeedOptions, deps: SeedDeps = {}): Promise<SeedResult> {
     const rng = makeRng(opts.seed ?? 42);
     const driver = deps.driver ?? getDriver();
     const storage = deps.storage ?? createXmlStorage();
-    const processFn = deps.processFn ?? processNFe;
+    const processFn = deps.processFn ?? processDocumento;
+    const transportes = opts.transportes ?? true;
     await runMigrations(driver);
 
     // Usuário de demonstração para o login (e2e / exploração do profile demo).
@@ -65,14 +80,9 @@ export async function runSeed(opts: SeedOptions, deps: SeedDeps = {}): Promise<S
     let falhas = 0;
     let primeiroErro: string | null = null;
     const errosPorTipo: Record<string, number> = {};
-    // Chaves de vendas já emitidas — alvo das devoluções (aresta DEVOLVE).
-    const chavesVenda: string[] = [];
-    for (let i = 1; i <= opts.count; i++) {
-        // A cada 7 notas (a partir da 8ª), emite uma devolução de uma venda anterior.
-        const ehDevolucao = i > 7 && i % 7 === 0 && chavesVenda.length > 0;
-        const ref = ehDevolucao ? chavesVenda[Math.floor(rng() * chavesVenda.length)]! : undefined;
-        const { xml, chaveAcesso } = generateNFe(i, rng, ref ? { devolucaoRef: ref } : {});
-        if (!ehDevolucao) chavesVenda.push(chaveAcesso);
+    const porTipo = { nfe: 0, cte: 0, mdfe: 0 };
+
+    const processar = async (xml: string, rotulo: string): Promise<void> => {
         try {
             await processFn({ xml, origem: 'demo-seed' }, { driver, storage });
             processadas++;
@@ -85,12 +95,56 @@ export async function runSeed(opts: SeedOptions, deps: SeedDeps = {}): Promise<S
                 primeiroErro = e?.message ?? String(err);
                 // Loga o primeiro erro com stack para diagnóstico (não engole).
                 // eslint-disable-next-line no-console
-                console.error(`[seed] falha na NFe #${i}:`, err);
+                console.error(`[seed] falha em ${rotulo}:`, err);
+            }
+        }
+    };
+
+    // Chaves de vendas já emitidas, alvo das devoluções (aresta DEVOLVE).
+    const chavesVenda: string[] = [];
+    // Vendas ainda sem transporte e CT-e ainda sem manifesto.
+    let semTransporte: GeneratedNFe[] = [];
+    let semManifesto: GeneratedCTe[] = [];
+    for (let i = 1; i <= opts.count; i++) {
+        // A cada 7 notas (a partir da 8ª), emite uma devolução de uma venda anterior.
+        const ehDevolucao = i > 7 && i % 7 === 0 && chavesVenda.length > 0;
+        const ref = ehDevolucao ? chavesVenda[Math.floor(rng() * chavesVenda.length)]! : undefined;
+        const nota = generateNFe(i, rng, ref ? { devolucaoRef: ref } : {});
+        porTipo.nfe++;
+        await processar(nota.xml, `NF-e #${i}`);
+        if (ehDevolucao || !transportes) {
+            if (!ehDevolucao) chavesVenda.push(nota.chaveAcesso);
+            continue;
+        }
+        chavesVenda.push(nota.chaveAcesso);
+        semTransporte.push(nota);
+
+        // O CT-e leva as vendas do mesmo remetente e destinatário da primeira.
+        if (semTransporte.length >= VENDAS_POR_CTE) {
+            const primeira = semTransporte[0]!;
+            const carga = semTransporte.filter(
+                (n) => n.emitente.cnpj === primeira.emitente.cnpj && n.destinatario.cnpj === primeira.destinatario.cnpj,
+            );
+            semTransporte = [];
+            porTipo.cte++;
+            const cte = generateCTe(porTipo.cte, rng, carga);
+            await processar(cte.xml, `CT-e #${porTipo.cte}`);
+            semManifesto.push(cte);
+
+            // O MDF-e leva os CT-e da mesma transportadora do primeiro.
+            if (semManifesto.length >= CTES_POR_MDFE) {
+                const transportadora = semManifesto[0]!.emitente.cnpj;
+                const viagem = semManifesto.filter((c) => c.emitente.cnpj === transportadora);
+                semManifesto = semManifesto.filter((c) => c.emitente.cnpj !== transportadora);
+                porTipo.mdfe++;
+                const mdfe = generateMDFe(porTipo.mdfe, rng, viagem);
+                await processar(mdfe.xml, `MDF-e #${porTipo.mdfe}`);
             }
         }
     }
 
-    return { geradas: opts.count, processadas, falhas, primeiroErro, errosPorTipo };
+    const geradas = porTipo.nfe + porTipo.cte + porTipo.mdfe;
+    return { geradas, porTipo, processadas, falhas, primeiroErro, errosPorTipo };
 }
 
 // Entry point do serviço `seed` (profile demo). Roda uma vez e encerra.
@@ -104,7 +158,9 @@ if (process.argv[1] && /seed[/\\]index\.(js|ts)$/.test(process.argv[1])) {
     runSeed({ count })
         .then((r) => {
             // eslint-disable-next-line no-console
-            console.warn(`[seed] ${r.processadas}/${r.geradas} NFes processadas (${r.falhas} falhas).`);
+            console.warn(
+                `[seed] ${r.processadas}/${r.geradas} documentos processados (${r.porTipo.nfe} NF-e, ${r.porTipo.cte} CT-e, ${r.porTipo.mdfe} MDF-e; ${r.falhas} falhas).`,
+            );
             if (r.falhas > 0) {
                 const resumo = Object.entries(r.errosPorTipo)
                     .map(([tipo, n]) => `${tipo}: ${n}`)
