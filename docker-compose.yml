@@ -44,27 +44,6 @@ services:
       retries: 15
       start_period: 20s
 
-  minio:
-    image: minio/minio:latest
-    restart: "no"
-    ports:
-      - "${MINIO_API_PORT:-9000}:9000"       # API S3
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"   # Console web
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-    volumes:
-      - minio_data:/data
-    command: server /data --console-address ":9001"
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      # interval curto: MinIO fica pronto em ~1-2s; detectar cedo evita esperar
-      # o tick de 10s no `up --wait`.
-      interval: 3s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-
   mailpit:
     image: axllent/mailpit:latest
     restart: "no"
@@ -94,13 +73,17 @@ services:
       # serviço da rede do compose. O Redis escuta 6379 internamente.
       NEO4J_URI: bolt://neo4j:7687
       REDIS_URL: redis://redis:6379
-      XML_STORAGE_MINIO_ENDPOINT: http://minio:9000
+      # XML original em disco, num volume dividido entre api, worker e seed.
+      # A imagem minio/minio saiu do Docker Hub; para usar S3 ou um servidor
+      # compatível, troque XML_STORAGE_DRIVER e aponte o endpoint no .env.
+      XML_STORAGE_DRIVER: local
+      XML_STORAGE_LOCAL_PATH: /app/data/xml
+    volumes:
+      - xml_data:/app/data/xml
     depends_on:
       redis:
         condition: service_healthy
       neo4j:
-        condition: service_healthy
-      minio:
         condition: service_healthy
     healthcheck:
       # 127.0.0.1 (não localhost): no Alpine/musl o localhost resolve ::1 (IPv6)
@@ -129,7 +112,11 @@ services:
       # Mesma sobreposição de hosts da API (ver comentário no serviço api).
       NEO4J_URI: bolt://neo4j:7687
       REDIS_URL: redis://redis:6379
-      XML_STORAGE_MINIO_ENDPOINT: http://minio:9000
+      # Mesmo volume de XML da API (ver serviço api).
+      XML_STORAGE_DRIVER: local
+      XML_STORAGE_LOCAL_PATH: /app/data/xml
+    volumes:
+      - xml_data:/app/data/xml
     depends_on:
       redis:
         condition: service_healthy
@@ -181,7 +168,11 @@ services:
       DEMO_NF_COUNT: ${DEMO_NF_COUNT:-500}
       NEO4J_URI: bolt://neo4j:7687
       REDIS_URL: redis://redis:6379
-      XML_STORAGE_MINIO_ENDPOINT: http://minio:9000
+      # Mesmo volume de XML da API (ver serviço api).
+      XML_STORAGE_DRIVER: local
+      XML_STORAGE_LOCAL_PATH: /app/data/xml
+    volumes:
+      - xml_data:/app/data/xml
     depends_on:
       api:
         condition: service_healthy
@@ -191,4 +182,4 @@ volumes:
   redis_data:
   neo4j_data:
   neo4j_logs:
-  minio_data:
+  xml_data:

@@ -87,7 +87,7 @@ relacionamentos** e abre um **dashboard de BI** para explorar os dados.
 ### Plataforma
 - **API REST** documentada (OpenAPI/Swagger em `/docs`), com rate limit e observabilidade (métricas Prometheus + OpenTelemetry).
 - **LGPD**: pseudonimização opcional de CPF de MEI nos logs e na UI.
-- **Monorepo** testado ponta a ponta: unitários (Vitest), integração (Testcontainers com Neo4j/Redis/MinIO reais) e e2e (Playwright).
+- **Monorepo** testado ponta a ponta: unitários (Vitest), integração (Testcontainers com Neo4j, Redis e um servidor S3 reais) e e2e (Playwright).
 
 ---
 
@@ -118,7 +118,7 @@ relacionamentos** e abre um **dashboard de BI** para explorar os dados.
 | Backend | Node.js 20 + Fastify + TypeScript |
 | Fila | BullMQ + Redis 7 |
 | Grafo | Neo4j 5 |
-| Storage de XML | Configurável: `local` / `s3` / `minio` (padrão: MinIO) |
+| Storage de XML | Configurável: `local` / `s3` / `minio` (padrão: `local`, num volume no Docker) |
 | Validação / parse | XSD oficial via `libxmljs2` / `fast-xml-parser` |
 | Auth | JWT manual (`@fastify/jwt`) |
 | Dashboard | React + Vite + TanStack Router/Query, Recharts, React Flow + dagre |
@@ -202,7 +202,6 @@ Quando os serviços ficarem *healthy*, acesse:
 | **Dashboard** | http://localhost:8080 |
 | **API (Swagger)** | http://localhost:3000/docs |
 | **Neo4j Browser** | http://localhost:7474 |
-| **MinIO Console** | http://localhost:9001 |
 
 O profile `demo` gera NF-es fictícias, popula o grafo e cria um usuário de login
 (ver [Autenticação](#autenticação)). Abra o **dashboard → Grafo**, busque uma
@@ -224,7 +223,6 @@ do [`.env.example`](.env.example); `REDIS_PORT` é configurável):
 | api | `3000` | `3000` | REST + Swagger em `/docs` |
 | neo4j | `7474`, `7687` | `7474`, `7687` | HTTP (browser) e Bolt |
 | redis | `6379` | `6379` | `REDIS_PORT` no host; `redis:6379` na rede interna |
-| minio | `9000`, `9001` | `9000`, `9001` | API S3 e console |
 | mailpit | `8025`, `1025` | `8025`, `1025` | captura de e-mail em dev (UI em `8025`) |
 
 > No modo de **desenvolvimento** (`pnpm dev`) o dashboard **não** usa a `8080` —
@@ -241,7 +239,7 @@ Há três modos, cada um com um comando dedicado. Todos param com `pnpm down`.
 | `pnpm dev` | infra no Docker + **app no host** (hot-reload) | dia a dia de desenvolvimento |
 | `pnpm stack` | **app inteiro** containerizado (build das imagens) | validar a stack como em produção (E2E) |
 | `pnpm demo` | stack + seed de demonstração | ver o sistema pronto com dados |
-| `pnpm infra` | só infra (Neo4j, Redis, MinIO, Mailpit) | rodar serviços manualmente |
+| `pnpm infra` | só infra (Neo4j, Redis, Mailpit) | rodar serviços manualmente |
 | `pnpm down` | **para tudo** (app + infra) e libera as portas | ao terminar |
 
 > O worker sobe com **1 réplica** por padrão (subida rápida). Para escalar em
@@ -259,7 +257,7 @@ pnpm dev
 
 O `pnpm dev`:
 
-1. sobe **só a infraestrutura** (Neo4j, Redis, MinIO, Mailpit) e **espera** ela
+1. sobe **só a infraestrutura** (Neo4j, Redis, Mailpit) e **espera** ela
    ficar *healthy* — `pnpm infra` (= `docker compose up -d --wait`);
 2. builda as libs internas (`core`, `graph`);
 3. roda o seed de demonstração;
@@ -281,7 +279,7 @@ URLs no modo dev:
 Se quiser controlar cada etapa (em vez do `pnpm dev`):
 
 ```bash
-pnpm infra                      # sobe redis, neo4j, minio, mailpit (e espera healthy)
+pnpm infra                      # sobe redis, neo4j, mailpit (e espera healthy)
 pnpm dev:libs                   # builda core + graph
 pnpm dev:seed                   # popula o grafo (opcional)
 pnpm dev:packages               # api + worker + dashboard em watch
@@ -343,7 +341,7 @@ para `.env` e ajuste. As principais:
 | `REDIS_URL` / `REDIS_PORT` | `redis://localhost:6379` / `6379` | Fila BullMQ; `REDIS_PORT` é a porta no host |
 | `WORKER_CONCURRENCY` / `JOB_MAX_RETRIES` / `JOB_BACKOFF_DELAY` | `4` / `3` / `5000` | Processamento do worker |
 | `MAX_XML_BYTES` | `5242880` (5 MiB) | Teto de tamanho de um XML de NF-e no enqueue; acima → `413` |
-| `XML_STORAGE_DRIVER` | `minio` | `local` \| `s3` \| `minio` |
+| `XML_STORAGE_DRIVER` | `local` | `local` \| `s3` \| `minio` (qualquer servidor S3 compatível) |
 | `PORT` / `NODE_ENV` | `3000` / `development` | API |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW` | `100` / `60000` | Rate limit da API (req. por janela / janela em ms) |
 | `AUTH_ENABLED` / `DEMO_AUTH_ENABLED` | `true` / `true` | Liga/desliga a auth (ver [Autenticação](#autenticação)) |
@@ -366,7 +364,7 @@ pnpm build              # builda todos os pacotes na ordem de dependência
 
 pnpm test               # unit + integração
 pnpm test:unit          # testes unitários (Vitest)
-pnpm test:integration   # testes de integração (Testcontainers: Neo4j/Redis/MinIO)
+pnpm test:integration   # testes de integração (Testcontainers: Neo4j, Redis e S3Mock)
 pnpm test:e2e           # testes e2e do dashboard (Playwright, contra docker compose)
 pnpm test:coverage      # cobertura dos testes unitários
 
