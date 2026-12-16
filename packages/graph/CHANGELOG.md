@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0](https://github.com/felipesauer/notagrafo/compare/graph-v0.2.0...graph-v0.3.0) (2026-12-16)
+
+
+### Features
+
+* **dashboard:** telas de Início, Documentos, Documento e Ligações ([#114](https://github.com/felipesauer/notagrafo/issues/114)) ([06eb7c1](https://github.com/felipesauer/notagrafo/commit/06eb7c1b37aea13030922fadd486be75a2e68f97))
+* **dashboard:** visual Grafo noturno e fonte de documentos que roda no navegador ([#115](https://github.com/felipesauer/notagrafo/issues/115)) ([2d4afcd](https://github.com/felipesauer/notagrafo/commit/2d4afcdd7de277e880768fba05cf83d2fb8ffd09))
+* gravar CT-e, MDF-e, NFS-e e as ligações entre documentos no grafo, no worker e na API ([#113](https://github.com/felipesauer/notagrafo/issues/113)) ([a1c2222](https://github.com/felipesauer/notagrafo/commit/a1c2222f2d94494077bf28056c815e412eb6397b))
+* **worker:** seed com CT-e e MDF-e e auditoria final ([#118](https://github.com/felipesauer/notagrafo/issues/118)) ([31f7da4](https://github.com/felipesauer/notagrafo/commit/31f7da4c9d21ef70d303dfed1157e4a2b6eaf5a0))
+
 ## [0.2.0](https://github.com/felipesauer/notagrafo/compare/graph-v0.1.0...graph-v0.2.0) (2026-07-10)
 
 
